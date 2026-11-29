@@ -1,0 +1,35 @@
+PROMPT COMPACTO PARA NOTEBOOKLM (TEXTO PURO — SEM JSON)
+Copie da linha "TÓPICOS:" até o final, troque apenas os tópicos do dia e envie no chat do NotebookLM.
+
+------------------------------------------------------------------------
+TÓPICOS: [Ex.: Dia 01 — Constitucional (Teoria da Constituição e Direitos Fundamentais) e Ética (Atividades da Advocacia, Mandato Judicial e Inscrição na OAB)]
+
+Busque em TODOS os PDFs das provas da OAB nas fontes TODAS as questões sobre os TÓPICOS acima. Confira o gabarito oficial de cada questão no PDF de gabarito do mesmo exame e mesmo tipo de caderno. Transcreva literalmente o enunciado e as alternativas A, B, C e D (sem inventar questões). Envie até 15 questões por resposta; se houver mais, avise no final quantas faltam.
+
+Responda em texto puro seguindo EXATAMENTE este modelo para cada questão:
+
+TITULO: Dia 01 - Constitucional e Etica
+
+=== QUESTAO ===
+EXAME: 42º EOU
+CADERNO: Tipo 1 - Branca
+NUMERO: 1
+DISCIPLINA: Etica Profissional
+TOPICO: Atividades da Advocacia
+ANULADA: nao
+ENUNCIADO: [texto literal do enunciado]
+A) [texto literal da A]
+B) [texto literal da B]
+C) [texto literal da C]
+D) [texto literal da D]
+GABARITO: B
+FUNDAMENTO: [artigo de lei / CF / sumula]
+COMENTARIO: [resumo objetivo do porque esta correta]
+COM_A: [por que A esta certa ou errada]
+COM_B: [por que B esta certa ou errada]
+COM_C: [por que C esta certa ou errada]
+COM_D: [por que D esta certa ou errada]
+------------------------------------------------------------------------
+
+PROMPT DE CONTINUACAO (se o NotebookLM avisar que faltam questoes):
+Continue com as proximas 15 questoes dos mesmos topicos, sem repetir nenhuma anterior, mantendo exatamente o mesmo modelo de texto puro com === QUESTAO ===.

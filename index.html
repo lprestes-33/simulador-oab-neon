@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070913" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>OAB 48º EOU — Simulador Neon Interativo</title>
+  <style>
+    :root {
+      --bg-0: #060811;
+      --bg-1: #0c1021;
+      --bg-2: #121831;
+      --bg-card: rgba(16, 22, 44, 0.88);
+      --border: rgba(99, 132, 255, 0.22);
+      --border-strong: rgba(0, 240, 255, 0.45);
+      --text-1: #eef3ff;
+      --text-2: #9fb0d6;
+      --text-3: #68789e;
+      --cyan: #00f0ff;
+      --magenta: #ff2bd6;
+      --violet: #8b5cf6;
+      --green: #00f59b;
+      --red: #ff3b6b;
+      --amber: #ffb800;
+      --shadow-cyan: 0 0 18px rgba(0, 240, 255, 0.25);
+      --shadow-magenta: 0 0 18px rgba(255, 43, 214, 0.25);
+      --radius: 14px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(0, 240, 255, 0.09), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(255, 43, 214, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(139, 92, 246, 0.09), transparent 45%),
+        var(--bg-0);
+      color: var(--text-1);
+      font-family: var(--font);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(6, 8, 17, 0.86);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--magenta));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #05070f;
+      box-shadow: var(--shadow-cyan);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--text-1);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(139, 92, 246, 0.28));
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .btn-magenta {
+      background: linear-gradient(135deg, rgba(255, 43, 214, 0.22), rgba(139, 92, 246, 0.28));
+      border-color: var(--magenta);
+      color: #ffffff;
+      box-shadow: var(--shadow-magenta);
+    }
+
+    .btn-green {
+      background: rgba(0, 245, 155, 0.15);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .btn-danger {
+      background: rgba(255, 59, 107, 0.14);
+      border-color: rgba(255, 59, 107, 0.5);
+      color: #ff7c9d;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      min-height: 32px;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px 80px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Home / Library View */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      background: linear-gradient(90deg, var(--cyan), #ffffff, var(--magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .muted { color: var(--text-2); font-size: 13.5px; }
+
+    textarea.json-box {
+      width: 100%;
+      min-height: 165px;
+      background: #070b18;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: #c8f7ff;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea.json-box:focus {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .sim-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .sim-item {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s;
+    }
+
+    .sim-item:hover { border-color: var(--border-strong); }
+
+    .sim-item-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-1);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-2);
+    }
+
+    .pill-cyan { border-color: rgba(0, 240, 255, 0.45); color: var(--cyan); background: rgba(0, 240, 255, 0.08); }
+    .pill-green { border-color: rgba(0, 245, 155, 0.45); color: var(--green); background: rgba(0, 245, 155, 0.08); }
+    .pill-magenta { border-color: rgba(255, 43, 214, 0.45); color: #ff7ae5; background: rgba(255, 43, 214, 0.08); }
+    .pill-amber { border-color: rgba(255, 184, 0, 0.45); color: var(--amber); background: rgba(255, 184, 0, 0.08); }
+    .pill-red { border-color: rgba(255, 59, 107, 0.45); color: #ff7c9d; background: rgba(255, 59, 107, 0.08); }
+
+    /* Progress bar */
+    .progress-track {
+      height: 7px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--magenta));
+      box-shadow: var(--shadow-cyan);
+      transition: width 0.25s ease;
+    }
+
+    /* Quiz Layout */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .hud-box {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .hud-val {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .hud-val.cyan { color: var(--cyan); text-shadow: 0 0 12px rgba(0, 240, 255, 0.35); }
+    .hud-val.magenta { color: #ff6de2; text-shadow: 0 0 12px rgba(255, 43, 214, 0.35); }
+    .hud-val.green { color: var(--green); }
+
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .q-number {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .q-stem {
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: var(--text-1);
+      white-space: pre-line;
+      margin-bottom: 18px;
+    }
+
+    /* Options */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .option-btn {
+      flex: 1;
+      text-align: left;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-size: 14.5px;
+      line-height: 1.5;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.06);
+    }
+
+    .option-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .option-btn.selected {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .option-btn.selected .option-letter {
+      background: var(--cyan);
+      color: #05070f;
+      border-color: var(--cyan);
+    }
+
+    .option-btn.correct {
+      border-color: var(--green) !important;
+      background: rgba(0, 245, 155, 0.13) !important;
+      box-shadow: 0 0 16px rgba(0, 245, 155, 0.25);
+    }
+
+    .option-btn.correct .option-letter {
+      background: var(--green);
+      color: #04120c;
+      border-color: var(--green);
+    }
+
+    .option-btn.wrong {
+      border-color: var(--red) !important;
+      background: rgba(255, 59, 107, 0.13) !important;
+      box-shadow: 0 0 16px rgba(255, 59, 107, 0.22);
+    }
+
+    .option-btn.wrong .option-letter {
+      background: var(--red);
+      color: #ffffff;
+      border-color: var(--red);
+    }
+
+    .option-btn.eliminated {
+      opacity: 0.42;
+      text-decoration: line-through;
+    }
+
+    .elim-btn {
+      width: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-1);
+      color: var(--text-3);
+      cursor: pointer;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .elim-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+    /* Feedback Box */
+    .feedback-box {
+      margin-top: 18px;
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      background: rgba(10, 15, 32, 0.95);
+    }
+
+    .feedback-box.ok { border-color: rgba(0, 245, 155, 0.55); }
+    .feedback-box.err { border-color: rgba(255, 59, 107, 0.55); }
+
+    .feedback-title {
+      font-weight: 800;
+      font-size: 15px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feedback-law {
+      background: rgba(0, 240, 255, 0.08);
+      border-left: 3px solid var(--cyan);
+      padding: 8px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      margin: 10px 0;
+      color: #d3faff;
+    }
+
+    .alt-comments {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 13.5px;
+    }
+
+    .alt-comment {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .alt-comment.is-right {
+      border-color: rgba(0, 245, 155, 0.35);
+      background: rgba(0, 245, 155, 0.06);
+    }
+
+    /* Navigator Grid */
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .nav-dot {
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-1);
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .nav-dot.current {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+      color: var(--cyan);
+    }
+
+    .nav-dot.answered { background: rgba(139, 92, 246, 0.25); border-color: var(--violet); }
+    .nav-dot.right { background: rgba(0, 245, 155, 0.2); border-color: var(--green); color: var(--green); }
+    .nav-dot.wrong { background: rgba(255, 59, 107, 0.2); border-color: var(--red); color: #ff8aa8; }
+    .nav-dot.flagged::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    /* Footer nav bar on mobile */
+    .q-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    /* Results Table */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    table.report {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    table.report th, table.report td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    table.report th {
+      color: var(--cyan);
+      font-size: 11.5px;
+      text-transform: uppercase;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #101936;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-cyan);
+      z-index: 99;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    /* Responsive Android / Mobile */
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; }
+      .quiz-grid { grid-template-columns: 1fr; }
+      .hud { grid-template-columns: repeat(2, 1fr); }
+      .nav-grid { grid-template-columns: repeat(6, 1fr); }
+      .q-stem { font-size: 15px; }
+      .option-btn { padding: 12px; font-size: 14px; }
+    }
+
+    /* Sync Status & Modal */
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-3);
+      display: inline-block;
+    }
+    .sync-dot.synced { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .sync-dot.syncing { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: pulse 1s infinite; }
+    .sync-dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 12, 0.82);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      z-index: 100;
+      padding: 14px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 0 36px rgba(0, 240, 255, 0.18);
+    }
+    .field-input {
+      width: 100%;
+      background: #060914;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text-1);
+      outline: none;
+    }
+    .field-input:focus {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">OAB</div>
+        <div style="min-width:0">
+          <div class="brand-title" id="topTitle">Simulador OAB 48º EOU — Neon</div>
+          <div class="brand-sub" id="topSub">Progresso e cronômetros salvos automaticamente</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm hidden" id="btnHome">Biblioteca</button>
+        <button class="btn btn-sm hidden" id="btnToggleMode"></button>
+        <button class="btn btn-sm hidden" id="btnPause">Pausar</button>
+        <button class="btn btn-sm btn-primary hidden" id="btnInstallPwa">Instalar App</button>
+        <button class="btn btn-sm" id="btnOpenSync" title="Sincronização automática em nuvem entre Notebook e Android"><span class="sync-dot" id="syncDot"></span> <span id="syncLabel">Sync: Local</span></button>
+        <button class="btn btn-sm" id="btnExportBackup" title="Exportar progresso para continuar em outro aparelho">Exportar Backup</button>
+        <button class="btn btn-sm" id="btnImportBackup" title="Importar progresso de outro aparelho">Importar Backup</button>
+        <input type="file" id="fileImportBackup" accept=".json" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME / LIBRARY VIEW -->
+    <section id="viewHome">
+      <div class="hero">
+        <div class="card">
+          <h1>Novo Simulado a partir do NotebookLM</h1>
+          <p class="muted" style="margin-top:0">
+            Cole abaixo o <strong>texto estruturado</strong> (ou JSON) gerado pelo NotebookLM. Se o tema tiver muitas questões e vier em 2 ou mais lotes, use <strong>Mesclar Lote</strong> no mesmo simulado sem perder o progresso.
+          </p>
+          <textarea id="jsonInput" class="json-box" placeholder="Cole aqui a resposta em texto do NotebookLM (com === QUESTAO ===) ou JSON..."></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn btn-primary" id="btnLoadJson">Criar / Abrir Simulado</button>
+            <button class="btn btn-magenta" id="btnMergeJson" title="Adiciona questões de um lote de continuação ao simulado selecionado">Mesclar Lote em Simulado</button>
+            <button class="btn" id="btnPickJsonFile">Carregar arquivo .json</button>
+            <button class="btn" id="btnLoadDemo">Carregar Exemplo Demo</button>
+            <input type="file" id="fileJsonInput" accept=".json,.txt" class="hidden" />
+          </div>
+          <div id="mergeTargetWrap" class="hidden" style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span class="muted">Mesclar no simulado:</span>
+            <select id="mergeTargetSelect" style="background:var(--bg-1); border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:13px;"></select>
+            <button class="btn btn-sm btn-green" id="btnConfirmMerge">Confirmar Mesclagem</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 8px; font-size:16px; color:var(--cyan);">Fluxo Notebook + Android</h2>
+          <ol class="muted" style="padding-left:18px; margin:0; display:flex; flex-direction:column; gap:8px;">
+            <li>No <strong>NotebookLM</strong>, cole o prompt padrão com as aulas/tópicos do dia.</li>
+            <li>Copie o <strong>JSON</strong> gerado e cole aqui (tudo fica salvo no navegador via <code>localStorage</code>).</li>
+            <li>Escolha <strong>Modo Estudo</strong> (correção imediata) ou <strong>Modo Prova</strong> (correção ao final).</li>
+            <li>O <strong>cronômetro total</strong> e o <strong>tempo por questão</strong> são gravados segundo a segundo.</li>
+            <li>Vai continuar no <strong>Android</strong>? Clique em <strong>Exportar Backup</strong>, envie o arquivo (WhatsApp/Drive) e clique em <strong>Importar Backup</strong> no celular.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 style="margin:0; font-size:17px;">Meus Simulados Salvos</h2>
+          <span class="muted" id="libraryCount">0 simulados</span>
+        </div>
+        <div id="simList" class="sim-list"></div>
+      </div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="viewQuiz" class="hidden">
+      <div class="hud">
+        <div class="hud-box">
+          <div class="hud-label">Tempo Total da Prova</div>
+          <div class="hud-val cyan" id="hudTotalTime">00:00:00</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Tempo nesta Questão</div>
+          <div class="hud-val magenta" id="hudQuestionTime">00:00</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Progresso</div>
+          <div class="hud-val" id="hudProgress">0 / 0</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Aproveitamento</div>
+          <div class="hud-val green" id="hudScore">—</div>
+        </div>
+      </div>
+
+      <div class="progress-track" style="margin-bottom:14px;">
+        <div class="progress-fill" id="progressBar" style="width:0%"></div>
+      </div>
+
+      <div class="quiz-grid">
+        <!-- Main Question Card -->
+        <div class="card">
+          <div class="q-header">
+            <div>
+              <div class="q-number" id="qNumber">Questão 1</div>
+              <div class="pill-row" id="qMetaPills" style="margin-top:6px;"></div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btnFlag">Marcar revisão</button>
+            </div>
+          </div>
+
+          <div class="q-stem" id="qStem"></div>
+          <div class="options-list" id="qOptions"></div>
+          <div id="qFeedback" class="feedback-box hidden"></div>
+
+          <div class="q-footer">
+            <button class="btn" id="btnPrev">← Anterior</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary hidden" id="btnConfirmAnswer">Confirmar Resposta</button>
+              <button class="btn btn-magenta" id="btnFinishExam">Finalizar / Relatório</button>
+            </div>
+            <button class="btn btn-primary" id="btnNext">Próxima →</button>
+          </div>
+        </div>
+
+        <!-- Sidebar Navigator -->
+        <aside class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:14px;">Mapa de Questões</strong>
+            <span class="muted" id="navLegend" style="font-size:11.5px;">Toque para pular</span>
+          </div>
+          <div class="nav-grid" id="navGrid"></div>
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
+            <div class="pill-row">
+              <span class="pill pill-green">Acerto</span>
+              <span class="pill pill-red">Erro</span>
+              <span class="pill pill-amber">Marcada</span>
+            </div>
+            <button class="btn btn-sm btn-danger" id="btnResetSim">Reiniciar este Simulado</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- REPORT / SUMMARY VIEW -->
+    <section id="viewReport" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 style="margin:0; color:var(--cyan);" id="repTitle">Relatório de Desempenho</h2>
+            <div class="muted" id="repSub"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnBackToQuiz">Revisar Questões</button>
+            <button class="btn" id="btnReportHome">Voltar à Biblioteca</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="repStats"></div>
+
+        <h3 style="margin:18px 0 6px; font-size:15px;">Tempo e Resultado por Questão</h3>
+        <div style="overflow-x:auto;">
+          <table class="report">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Exame</th>
+                <th>Tópico</th>
+                <th>Sua Resp.</th>
+                <th>Gabarito</th>
+                <th>Status</th>
+                <th>Tempo</th>
+              </tr>
+            </thead>
+            <tbody id="repTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CLOUD SYNC MODAL -->
+  <div id="modalSync" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:17px; color:var(--cyan);">Sincronização Automática (Nuvem)</h2>
+        <button class="btn btn-sm" id="btnCloseSync">✕</button>
+      </div>
+      <p class="muted" style="margin-top:0; font-size:13px;">
+        Sincronize seus simulados, respostas e cronômetros automaticamente entre <strong>Notebook e Android</strong> usando um <strong>Gist privado</strong> na sua própria conta GitHub (100% gratuito e privado).
+      </p>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">
+            1. Token do GitHub (apenas permissão <code>gist</code>)
+          </label>
+          <input type="password" id="syncTokenInput" class="field-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+          <div style="margin-top:5px;">
+            <a href="https://github.com/settings/tokens/new?scopes=gist&description=Simulador+OAB+48+Sync" target="_blank" rel="noopener" style="color:var(--cyan); font-size:12px;">
+              → Gerar token rápido no GitHub (já marcado só com 'gist')
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">
+            2. ID do Gist (opcional — criado automaticamente no 1º aparelho)
+          </label>
+          <input type="text" id="syncGistInput" class="field-input" placeholder="Deixe vazio no 1º aparelho ou cole o código de pareamento abaixo" autocomplete="off" />
+        </div>
+
+        <div style="padding-top:6px; border-top:1px solid var(--border);">
+          <label style="font-size:12px; font-weight:700; color:var(--magenta); display:block; margin-bottom:4px;">
+            Pareamento rápido (2º aparelho / Android)
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="syncPairInput" class="field-input" style="flex:1;" placeholder="Cole o código de pareamento aqui..." autocomplete="off" />
+            <button class="btn btn-sm btn-magenta" id="btnApplyPair">Aplicar</button>
+          </div>
+        </div>
+
+        <div id="syncStatusBox" class="muted" style="font-size:12px; background:rgba(255,255,255,0.03); padding:8px 10px; border-radius:8px; border:1px solid var(--border);">
+          Status: apenas salvamento local no navegador.
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+          <button class="btn btn-primary" id="btnSaveAndSync">Conectar & Sincronizar Agora</button>
+          <button class="btn btn-green hidden" id="btnCopyPair">Copiar Código p/ Android</button>
+          <button class="btn btn-danger hidden" id="btnDisconnectSync">Desconectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const STORAGE_KEY = "oab48_neon_simulador_v1";
+
+    const DEMO_SIMULADO = {
+      simulado_id: "demo-const-etica-dia01",
+      titulo: "Demo — Dia 01: Constitucional e Ética",
+      disciplinas: ["Direito Constitucional", "Ética Profissional"],
+      topicos: ["Direitos Fundamentais", "Atividades da Advocacia"],
+      provas_cobertas: ["39º EOU", "40º EOU"],
+      questoes: [
+        {
+          id: "40EOU-Q01",
+          exame: "40º Exame de Ordem Unificado",
+          caderno: "Tipo 1 - Branca",
+          numero_original: 1,
+          disciplina: "Ética Profissional",
+          topico: "Atividades da Advocacia e Mandato Judicial",
+          anulada: false,
+          enunciado: "(Exemplo demonstrativo) João, advogado regularmente inscrito na OAB, foi procurado por cliente em situação de urgência para ajuizar medida judicial cujo prazo se encerraria no mesmo dia, sem tempo hábil para assinatura da procuração. À luz do Estatuto da Advocacia e da OAB (Lei nº 8.906/94), assinale a afirmativa correta.",
+          alternativas: {
+            A: "João está impedido de atuar sem procuração, sob pena de inexistência absoluta do ato processual.",
+            B: "João poderá atuar sem procuração, afirmando urgência, obrigando-se a apresentá-la no prazo de 15 dias, prorrogável por igual período.",
+            C: "João poderá atuar sem procuração pelo prazo improrrogável de 5 dias úteis, mediante caução.",
+            D: "João somente poderá atuar sem procuração se houver autorização expressa do Presidente da Seccional da OAB."
+          },
+          gabarito: "B",
+          fundamento_legal: "Art. 5º, § 1º, da Lei nº 8.906/1994 (Estatuto da OAB).",
+          comentario_geral: "Em caso de urgência, o advogado pode postular sem procuração, devendo juntá-la em 15 dias, prorrogáveis por igual período.",
+          comentarios_alternativas: {
+            A: "Incorreta. A lei expressamente autoriza a atuação em caso de urgência.",
+            B: "Correta. Reproduz exatamente o art. 5º, § 1º, do EOAB (15 dias, prorrogável por igual período).",
+            C: "Incorreta. O prazo é de 15 dias (prorrogável por igual período) e independe de caução.",
+            D: "Incorreta. Não há exigência de autorização da Seccional da OAB."
+          }
+        },
+        {
+          id: "39EOU-Q12",
+          exame: "39º Exame de Ordem Unificado",
+          caderno: "Tipo 1 - Branca",
+          numero_original: 12,
+          disciplina: "Direito Constitucional",
+          topico: "Direitos e Garantias Fundamentais",
+          anulada: false,
+          enunciado: "(Exemplo demonstrativo) Acerca da inviolabilidade domiciliar prevista no art. 5º, XI, da Constituição Federal de 1988, assinale a opção correta.",
+          alternativas: {
+            A: "A determinação judicial permite o ingresso na casa do indivíduo a qualquer hora do dia ou da noite.",
+            B: "Em caso de flagrante delito, o ingresso no domicílio exige prévia autorização judicial se ocorrer durante a noite.",
+            C: "Ninguém pode penetrar na casa sem consentimento do morador, salvo em caso de flagrante delito ou desastre, ou para prestar socorro, ou, durante o dia, por determinação judicial.",
+            D: "O conceito constitucional de casa restringe-se exclusivamente à residência familiar permanente."
+          },
+          gabarito: "C",
+          fundamento_legal: "Art. 5º, inciso XI, da Constituição Federal de 1988.",
+          comentario_geral: "A ordem judicial só autoriza o ingresso durante o dia; flagrante delito, desastre e socorro permitem a qualquer hora.",
+          comentarios_alternativas: {
+            A: "Incorreta. Por determinação judicial, o ingresso só é permitido durante o dia.",
+            B: "Incorreta. Flagrante delito dispensa ordem judicial mesmo durante a noite.",
+            C: "Correta. Literalidade do art. 5º, XI, da CF/88.",
+            D: "Incorreta. O STF adota conceito amplo de casa (inclui escritório, quarto de hotel ocupado, etc.)."
+          }
+        }
+      ]
+    };
+
+    // State
+    let store = loadStore();
+    let activeSimId = null;
+    let timerInterval = null;
+    let isPaused = false;
+    let lastTick = Date.now();
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object" && parsed.simulados) return parsed;
+        }
+      } catch (e) { console.error(e); }
+      return { simulados: {} };
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {
+        showToast("Erro ao salvar no navegador (limite de armazenamento). Exporte um backup!");
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function fmtHMS(sec) {
+      sec = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function fmtMS(sec) {
+      sec = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function parsePlainTextSimulado(raw) {
+      // Normalize NotebookLM markdown formatting (bold **, bullets *, headings ###, smart quotes)
+      const cleanedLines = (raw || "")
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .map(line => {
+          let l = line.trim();
+          // Strip leading markdown bullets/headings: "### ", "- ", "* ", "• "
+          l = l.replace(/^(?:#{1,6}\s+|[\-\*•]\s+)/, "");
+          // Strip surrounding bold/italic around labels like **EXAME:** or **A)** or **=== QUESTAO ===**
+          l = l.replace(/\*\*/g, "").replace(/__/g, "");
+          return l;
+        });
+
+      const text = cleanedLines.join("\n").trim();
+
+      let titulo = "Simulado OAB (NotebookLM)";
+      const headerMatch = text.match(/^\s*T[IÍ]TULO\s*:\s*(.+)$/im);
+      if (headerMatch) titulo = headerMatch[1].trim();
+
+      // Split by === QUESTAO === OR QUESTAO 1: OR fallback to splitting before each EXAME:
+      let blocks = text
+        .split(/(?:^|\n)\s*(?:={2,}\s*QUEST[AÃ]O\s*\d*\s*={2,}|QUEST[AÃ]O\s+\d+\s*(?:[:\-–—]|$))/i)
+        .filter(b => b.trim());
+
+      const looksLikeQuestion = (b) => /(?:^|\n)\s*(?:ENUNCIADO\s*:|A[\)\.\-]\s+)/i.test(b);
+      if (!blocks.some(looksLikeQuestion)) {
+        // Fallback: split right before every "EXAME:" line
+        blocks = text.split(/(?=(?:^|\n)\s*EXAME\s*:)/i).filter(b => b.trim());
+      }
+      if (blocks.length === 0) return null;
+
+      const labelBoundary = "(?:EXAME|CADERNO|N[UÚ]MERO|DISCIPLINA|T[OÓ]PICO|ANULADA|ENUNCIADO|A[\\)\\.\\-]|B[\\)\\.\\-]|C[\\)\\.\\-]|D[\\)\\.\\-]|GABARITO|FUNDAMENTO|COMENT[AÁ]RIO|COM_A|COM_B|COM_C|COM_D)";
+      const questoes = [];
+
+      blocks.forEach((blk) => {
+        if (!looksLikeQuestion(blk)) return;
+
+        const getField = (labelPattern) => {
+          const rx = new RegExp(`(?:^|\\n)\\s*${labelPattern}\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*${labelBoundary}\\s*(?::|\\s)|$)`, "i");
+          const m = blk.match(rx);
+          return m ? m[1].trim() : "";
+        };
+
+        const getAlt = (letter, nextPattern) => {
+          const rx = new RegExp(`(?:^|\\n)\\s*${letter}[\\)\\.\\-]\\s*([\\s\\S]*?)(?=\\n\\s*(?:${nextPattern})|$)`, "i");
+          const m = blk.match(rx);
+          return m ? m[1].trim() : "";
+        };
+
+        const exame = getField("EXAME");
+        const caderno = getField("CADERNO");
+        const numOrig = getField("N[UÚ]MERO");
+        const disciplina = getField("DISCIPLINA");
+        const topico = getField("T[OÓ]PICO");
+        const anuladaRaw = getField("ANULADA");
+        let enunciado = getField("ENUNCIADO");
+
+        const altA = getAlt("A", "B[\\)\\.\\-]\\s");
+        const altB = getAlt("B", "C[\\)\\.\\-]\\s");
+        const altC = getAlt("C", "D[\\)\\.\\-]\\s");
+        const altD = getAlt("D", "(?:GABARITO|FUNDAMENTO|COMENT[AÁ]RIO|COM_A)\\s*:");
+
+        // Fallback if enunciado had no explicit "ENUNCIADO:" label
+        if (!enunciado && altA) {
+          const beforeA = blk.split(/(?:^|\n)\s*A[\)\.\-]\s+/i)[0] || "";
+          enunciado = beforeA
+            .split("\n")
+            .filter(l => !/^\s*(?:EXAME|CADERNO|N[UÚ]MERO|DISCIPLINA|T[OÓ]PICO|ANULADA|T[IÍ]TULO)\s*:/i.test(l))
+            .join("\n")
+            .trim();
+        }
+
+        if (!enunciado && !altA) return;
+
+        const gabRaw = getField("GABARITO");
+        const gabMatch = gabRaw.match(/\b([A-D])\b/i) || gabRaw.match(/([A-D])/i);
+        const gabarito = gabMatch ? gabMatch[1].toUpperCase() : "";
+
+        const fundamento = getField("FUNDAMENTO");
+        const comentario = getField("COMENT[AÁ]RIO");
+        const comA = getField("COM_A");
+        const comB = getField("COM_B");
+        const comC = getField("COM_C");
+        const comD = getField("COM_D");
+
+        const slug = `${exame || "OAB"}-${numOrig || (questoes.length + 1)}`.replace(/[^a-zA-Z0-9]+/g, "-");
+        const qObj = {
+          id: `${slug}-${questoes.length + 1}`,
+          exame: exame || "Exame de Ordem OAB",
+          caderno: caderno || "",
+          numero_original: numOrig || (questoes.length + 1),
+          disciplina: disciplina || "",
+          topico: topico || "",
+          anulada: /sim|true|anulada/i.test(anuladaRaw),
+          enunciado: enunciado || "(Enunciado não identificado)",
+          alternativas: { A: altA, B: altB, C: altC, D: altD },
+          gabarito,
+          fundamento_legal: fundamento,
+          comentario_geral: comentario,
+          comentarios_alternativas: {}
+        };
+        if (comA) qObj.comentarios_alternativas.A = comA;
+        if (comB) qObj.comentarios_alternativas.B = comB;
+        if (comC) qObj.comentarios_alternativas.C = comC;
+        if (comD) qObj.comentarios_alternativas.D = comD;
+
+        questoes.push(qObj);
+      });
+
+      if (questoes.length === 0) return null;
+      const simId = "sim-" + titulo.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) + "-" + Date.now().toString().slice(-4);
+      return { simulado_id: simId, titulo, questoes };
+    }
+
+    function extractJsonPayload(raw) {
+      let txt = (raw || "").trim();
+      // 1. Try JSON first
+      try {
+        let jtxt = txt;
+        const fenceMatch = jtxt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        if (fenceMatch) jtxt = fenceMatch[1].trim();
+        const firstBrace = jtxt.indexOf("{");
+        const lastBrace = jtxt.lastIndexOf("}");
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          const data = JSON.parse(jtxt.slice(firstBrace, lastBrace + 1));
+          if (data && Array.isArray(data.questoes) && data.questoes.length > 0) {
+            if (!data.simulado_id) data.simulado_id = "sim-" + Date.now();
+            if (!data.titulo) data.titulo = "Simulado OAB (" + data.questoes.length + " questões)";
+            data.questoes.forEach((q, idx) => {
+              if (!q.id) q.id = `Q-${idx + 1}`;
+              if (q.gabarito) q.gabarito = String(q.gabarito).trim().toUpperCase();
+            });
+            return data;
+          }
+        }
+      } catch (e) { /* fallback to plain text */ }
+
+      // 2. Try Plain-Text NotebookLM format
+      const plain = parsePlainTextSimulado(txt);
+      if (plain) return plain;
+
+      throw new Error("Formato não reconhecido. Cole o texto gerado pelo NotebookLM (formato padrão com === QUESTAO ===) ou um JSON válido.");
+    }
+
+    function createSimRecord(data) {
+      return {
+        data,
+        progress: {
+          mode: "study", // "study" | "exam"
+          currentIndex: 0,
+          answers: {},       // qId -> "A"|"B"|"C"|"D"
+          confirmed: {},     // qId -> true (used in study mode)
+          eliminated: {},    // qId -> { A: true, ... }
+          flagged: {},       // qId -> true
+          totalSeconds: 0,
+          questionSeconds: {}, // qId -> seconds
+          finished: false,
+          updatedAt: new Date().toISOString()
+        }
+      };
+    }
+
+    // Views
+    function setView(view) {
+      document.getElementById("viewHome").classList.toggle("hidden", view !== "home");
+      document.getElementById("viewQuiz").classList.toggle("hidden", view !== "quiz");
+      document.getElementById("viewReport").classList.toggle("hidden", view !== "report");
+
+      const inQuiz = view === "quiz";
+      document.getElementById("btnHome").classList.toggle("hidden", view === "home");
+      document.getElementById("btnToggleMode").classList.toggle("hidden", !inQuiz);
+      document.getElementById("btnPause").classList.toggle("hidden", !inQuiz);
+
+      if (inQuiz) {
+        startTimer();
+      } else {
+        stopTimer();
+      }
+      if (view === "home") {
+        document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente";
+        renderLibrary();
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      isPaused = false;
+      lastTick = Date.now();
+      updatePauseBtn();
+      timerInterval = setInterval(() => {
+        if (isPaused || !activeSimId) return;
+        const rec = store.simulados[activeSimId];
+        if (!rec || rec.progress.finished) return;
+        const now = Date.now();
+        const delta = Math.floor((now - lastTick) / 1000);
+        if (delta >= 1) {
+          lastTick += delta * 1000;
+          rec.progress.totalSeconds += delta;
+          const q = rec.data.questoes[rec.progress.currentIndex];
+          if (q) {
+            rec.progress.questionSeconds[q.id] = (rec.progress.questionSeconds[q.id] || 0) + delta;
+          }
+          rec.progress.updatedAt = new Date().toISOString();
+          saveStore();
+          updateHudTimers();
+        }
+      }, 500);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updatePauseBtn() {
+      const btn = document.getElementById("btnPause");
+      btn.textContent = isPaused ? "Retomar" : "Pausar";
+      btn.classList.toggle("btn-green", isPaused);
+    }
+
+    function updateHudTimers() {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      const q = rec.data.questoes[rec.progress.currentIndex];
+      document.getElementById("hudTotalTime").textContent = fmtHMS(rec.progress.totalSeconds);
+      document.getElementById("hudQuestionTime").textContent = fmtMS(q ? (rec.progress.questionSeconds[q.id] || 0) : 0);
+    }
+
+    function getStats(rec) {
+      const qs = rec.data.questoes;
+      let answered = 0, correct = 0, graded = 0;
+      qs.forEach(q => {
+        const ans = rec.progress.answers[q.id];
+        if (ans) answered++;
+        const isGraded = rec.progress.finished || (rec.progress.mode === "study" && rec.progress.confirmed[q.id]);
+        if (isGraded && ans) {
+          graded++;
+          if (q.anulada || ans === q.gabarito) correct++;
+        }
+      });
+      return { total: qs.length, answered, graded, correct };
+    }
+
+    function renderLibrary() {
+      const list = document.getElementById("simList");
+      const ids = Object.keys(store.simulados).sort((a, b) => {
+        return (store.simulados[b].progress.updatedAt || "").localeCompare(store.simulados[a].progress.updatedAt || "");
+      });
+      document.getElementById("libraryCount").textContent = `${ids.length} simulado(s)`;
+      list.innerHTML = "";
+
+      if (ids.length === 0) {
+        list.innerHTML = `<div class="muted">Nenhum simulado salvo ainda. Cole um JSON do NotebookLM acima ou clique em <strong>Carregar Exemplo Demo</strong>.</div>`;
+        return;
+      }
+
+      ids.forEach(id => {
+        const rec = store.simulados[id];
+        const st = getStats(rec);
+        const pct = st.total ? Math.round((st.answered / st.total) * 100) : 0;
+        const acc = st.graded ? Math.round((st.correct / st.graded) * 100) : null;
+
+        const el = document.createElement("div");
+        el.className = "sim-item";
+        el.innerHTML = `
+          <div class="sim-item-title">${escapeHtml(rec.data.titulo)}</div>
+          <div class="pill-row">
+            <span class="pill pill-cyan">${st.total} questões</span>
+            <span class="pill">${fmtHMS(rec.progress.totalSeconds)}</span>
+            <span class="pill ${rec.progress.mode === "study" ? "pill-magenta" : "pill-amber"}">${rec.progress.mode === "study" ? "Modo Estudo" : "Modo Prova"}</span>
+            ${acc !== null ? `<span class="pill pill-green">${acc}% acertos</span>` : ""}
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="muted" style="font-size:12px;">Respondidas: ${st.answered}/${st.total} (${pct}%)</div>
+          <div style="display:flex; gap:8px; margin-top:auto; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" data-open="${escapeHtml(id)}">Continuar</button>
+            <button class="btn btn-sm" data-report="${escapeHtml(id)}">Relatório</button>
+            <button class="btn btn-sm btn-danger" data-del="${escapeHtml(id)}">Remover</button>
+          </div>
+        `;
+        list.appendChild(el);
+      });
+
+      list.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openSim(b.dataset.open));
+      list.querySelectorAll("[data-report]").forEach(b => b.onclick = () => { activeSimId = b.dataset.report; renderReport(); setView("report"); });
+      list.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+        if (confirm("Remover este simulado da biblioteca local?")) {
+          delete store.simulados[b.dataset.del];
+          saveStore();
+          renderLibrary();
+        }
+      });
+    }
+
+    function openSim(id) {
+      activeSimId = id;
+      setView("quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      const qs = rec.data.questoes;
+      const idx = Math.max(0, Math.min(rec.progress.currentIndex, qs.length - 1));
+      rec.progress.currentIndex = idx;
+      const q = qs[idx];
+      const prog = rec.progress;
+      const st = getStats(rec);
+
+      document.getElementById("topTitle").textContent = rec.data.titulo;
+      document.getElementById("topSub").textContent = `${prog.mode === "study" ? "Modo Estudo (feedback imediato)" : "Modo Prova (feedback ao final)"}`;
+
+      const modeBtn = document.getElementById("btnToggleMode");
+      modeBtn.textContent = prog.mode === "study" ? "Modo: Estudo" : "Modo: Prova";
+
+      // HUD
+      updateHudTimers();
+      document.getElementById("hudProgress").textContent = `${st.answered} / ${st.total}`;
+      document.getElementById("hudScore").textContent = st.graded ? `${st.correct}/${st.graded} (${Math.round(st.correct / st.graded * 100)}%)` : "—";
+      document.getElementById("progressBar").style.width = `${st.total ? (st.answered / st.total * 100) : 0}%`;
+
+      // Question header
+      document.getElementById("qNumber").textContent = `Questão ${idx + 1} de ${st.total}`;
+      const pills = [];
+      if (q.exame) pills.push(`<span class="pill pill-cyan">${escapeHtml(q.exame)}</span>`);
+      if (q.numero_original) pills.push(`<span class="pill">Q.${escapeHtml(String(q.numero_original))}${q.caderno ? " · " + escapeHtml(q.caderno) : ""}</span>`);
+      if (q.disciplina) pills.push(`<span class="pill pill-magenta">${escapeHtml(q.disciplina)}</span>`);
+      if (q.topico) pills.push(`<span class="pill">${escapeHtml(q.topico)}</span>`);
+      if (q.anulada) pills.push(`<span class="pill pill-amber">ANULADA FGV</span>`);
+      document.getElementById("qMetaPills").innerHTML = pills.join("");
+
+      const flagBtn = document.getElementById("btnFlag");
+      const isFlagged = !!prog.flagged[q.id];
+      flagBtn.textContent = isFlagged ? "★ Marcada" : "☆ Marcar revisão";
+      flagBtn.classList.toggle("btn-magenta", isFlagged);
+
+      document.getElementById("qStem").textContent = q.enunciado || "";
+
+      const selected = prog.answers[q.id] || null;
+      const showFeedback = prog.finished || (prog.mode === "study" && !!prog.confirmed[q.id]);
+      const elimMap = prog.eliminated[q.id] || {};
+
+      // Options
+      const optsWrap = document.getElementById("qOptions");
+      optsWrap.innerHTML = "";
+      ["A", "B", "C", "D"].forEach(letter => {
+        if (!q.alternativas || q.alternativas[letter] === undefined) return;
+        const row = document.createElement("div");
+        row.className = "option-row";
+
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        if (selected === letter) btn.classList.add("selected");
+        if (elimMap[letter] && !showFeedback) btn.classList.add("eliminated");
+        if (showFeedback) {
+          btn.disabled = true;
+          if (letter === q.gabarito) btn.classList.add("correct");
+          else if (selected === letter && !q.anulada) btn.classList.add("wrong");
+        }
+
+        btn.innerHTML = `
+          <span class="option-letter">${letter}</span>
+          <span>${escapeHtml(q.alternativas[letter])}</span>
+        `;
+        btn.onclick = () => {
+          if (showFeedback) return;
+          prog.answers[q.id] = letter;
+          prog.updatedAt = new Date().toISOString();
+          saveStore();
+          renderQuestion();
+        };
+
+        const elim = document.createElement("button");
+        elim.className = "elim-btn";
+        elim.title = "Riscar / desriscar alternativa";
+        elim.textContent = "✕";
+        elim.disabled = showFeedback;
+        elim.onclick = () => {
+          prog.eliminated[q.id] = prog.eliminated[q.id] || {};
+          prog.eliminated[q.id][letter] = !prog.eliminated[q.id][letter];
+          saveStore();
+          renderQuestion();
+        };
+
+        row.appendChild(btn);
+        row.appendChild(elim);
+        optsWrap.appendChild(row);
+      });
+
+      // Confirm button in study mode
+      const btnConfirm = document.getElementById("btnConfirmAnswer");
+      const canConfirm = prog.mode === "study" && !showFeedback && !!selected;
+      btnConfirm.classList.toggle("hidden", !canConfirm);
+
+      // Feedback
+      const fb = document.getElementById("qFeedback");
+      if (showFeedback) {
+        const isHit = q.anulada || (selected === q.gabarito);
+        fb.className = `feedback-box ${isHit ? "ok" : "err"}`;
+        let html = `
+          <div class="feedback-title" style="color:${isHit ? "var(--green)" : "var(--red)"}">
+            ${q.anulada ? "⚠ Questão Anulada pela FGV (pontuada)" : isHit ? "✔ Resposta Correta!" : `✘ Resposta Incorreta — Gabarito Oficial: ${escapeHtml(q.gabarito || "?")}`}
+          </div>
+        `;
+        if (q.comentario_geral) {
+          html += `<div style="font-size:14px; color:var(--text-1);">${escapeHtml(q.comentario_geral)}</div>`;
+        }
+        if (q.fundamento_legal) {
+          html += `<div class="feedback-law"><strong>Fundamento Legal / Jurisprudência:</strong> ${escapeHtml(q.fundamento_legal)}</div>`;
+        }
+        if (q.comentarios_alternativas && typeof q.comentarios_alternativas === "object") {
+          html += `<div class="alt-comments">`;
+          ["A", "B", "C", "D"].forEach(l => {
+            if (!q.comentarios_alternativas[l]) return;
+            const isRight = l === q.gabarito;
+            html += `<div class="alt-comment ${isRight ? "is-right" : ""}"><strong>(${l})</strong> ${escapeHtml(q.comentarios_alternativas[l])}</div>`;
+          });
+          html += `</div>`;
+        }
+        fb.innerHTML = html;
+      } else {
+        fb.classList.add("hidden");
+      }
+
+      // Prev / Next
+      document.getElementById("btnPrev").disabled = idx === 0;
+      document.getElementById("btnNext").disabled = idx === qs.length - 1;
+
+      // Navigator Grid
+      const grid = document.getElementById("navGrid");
+      grid.innerHTML = "";
+      qs.forEach((item, i) => {
+        const dot = document.createElement("button");
+        dot.className = "nav-dot";
+        dot.textContent = i + 1;
+        if (i === idx) dot.classList.add("current");
+        if (prog.flagged[item.id]) dot.classList.add("flagged");
+        const ans = prog.answers[item.id];
+        const graded = prog.finished || (prog.mode === "study" && prog.confirmed[item.id]);
+        if (graded && ans) {
+          dot.classList.add((item.anulada || ans === item.gabarito) ? "right" : "wrong");
+        } else if (ans) {
+          dot.classList.add("answered");
+        }
+        dot.onclick = () => {
+          prog.currentIndex = i;
+          saveStore();
+          renderQuestion();
+        };
+        grid.appendChild(dot);
+      });
+    }
+
+    function renderReport() {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      rec.progress.finished = true;
+      saveStore();
+
+      const qs = rec.data.questoes;
+      const st = getStats(rec);
+      const pct = st.total ? Math.round((st.correct / st.total) * 100) : 0;
+      const avgSec = st.total ? Math.round(rec.progress.totalSeconds / st.total) : 0;
+
+      document.getElementById("repTitle").textContent = `Relatório — ${rec.data.titulo}`;
+      document.getElementById("repSub").textContent = `Tempo total: ${fmtHMS(rec.progress.totalSeconds)} | Média por questão: ${fmtMS(avgSec)}`;
+
+      document.getElementById("repStats").innerHTML = `
+        <div class="hud-box"><div class="hud-label">Acertos</div><div class="hud-val green">${st.correct} / ${st.total}</div></div>
+        <div class="hud-box"><div class="hud-label">Aproveitamento</div><div class="hud-val cyan">${pct}%</div></div>
+        <div class="hud-box"><div class="hud-label">Tempo Total</div><div class="hud-val magenta">${fmtHMS(rec.progress.totalSeconds)}</div></div>
+        <div class="hud-box"><div class="hud-label">Média / Questão</div><div class="hud-val">${fmtMS(avgSec)}</div></div>
+      `;
+
+      const tbody = document.getElementById("repTableBody");
+      tbody.innerHTML = "";
+      qs.forEach((q, i) => {
+        const ans = rec.progress.answers[q.id] || "—";
+        const ok = q.anulada || (ans === q.gabarito);
+        const sec = rec.progress.questionSeconds[q.id] || 0;
+        const tr = document.createElement("tr");
+        tr.style.cursor = "pointer";
+        tr.innerHTML = `
+          <td><strong>${i + 1}</strong></td>
+          <td>${escapeHtml(q.exame || "—")} ${q.numero_original ? "(Q." + q.numero_original + ")" : ""}</td>
+          <td>${escapeHtml(q.topico || q.disciplina || "—")}</td>
+          <td>${escapeHtml(ans)}</td>
+          <td><strong>${escapeHtml(q.gabarito || "—")}</strong></td>
+          <td style="color:${ans === "—" ? "var(--text-3)" : ok ? "var(--green)" : "var(--red)"}; font-weight:700;">
+            ${ans === "—" ? "Em branco" : q.anulada ? "Anulada" : ok ? "Acerto" : "Erro"}
+          </td>
+          <td>${fmtMS(sec)}</td>
+        `;
+        tr.onclick = () => {
+          rec.progress.currentIndex = i;
+          saveStore();
+          setView("quiz");
+          renderQuestion();
+        };
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Event Bindings
+    document.getElementById("btnLoadDemo").onclick = () => {
+      document.getElementById("jsonInput").value = JSON.stringify(DEMO_SIMULADO, null, 2);
+      showToast("Exemplo carregado! Clique em 'Criar / Abrir Simulado'.");
+    };
+
+    document.getElementById("btnPickJsonFile").onclick = () => document.getElementById("fileJsonInput").click();
+    document.getElementById("fileJsonInput").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        document.getElementById("jsonInput").value = r.result;
+        showToast(`Arquivo '${f.name}' carregado na caixa.`);
+      };
+      r.readAsText(f, "utf-8");
+      e.target.value = "";
+    };
+
+    document.getElementById("btnLoadJson").onclick = () => {
+      try {
+        const data = extractJsonPayload(document.getElementById("jsonInput").value);
+        if (store.simulados[data.simulado_id]) {
+          if (!confirm("Já existe um simulado com este ID. Deseja abrir o existente mantendo seu progresso? (Cancelar substitui)")) {
+            store.simulados[data.simulado_id] = createSimRecord(data);
+            saveStore();
+          }
+        } else {
+          store.simulados[data.simulado_id] = createSimRecord(data);
+          saveStore();
+        }
+        document.getElementById("jsonInput").value = "";
+        openSim(data.simulado_id);
+        showToast(`Simulado aberto (${data.questoes.length} questões).`);
+      } catch (err) {
+        alert("Não foi possível ler o simulado:\n" + err.message);
+      }
+    };
+
+    document.getElementById("btnMergeJson").onclick = () => {
+      const ids = Object.keys(store.simulados);
+      if (ids.length === 0) {
+        showToast("Crie primeiro um simulado antes de mesclar lotes.");
+        return;
+      }
+      const sel = document.getElementById("mergeTargetSelect");
+      sel.innerHTML = ids.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(store.simulados[id].data.titulo)}</option>`).join("");
+      document.getElementById("mergeTargetWrap").classList.remove("hidden");
+    };
+
+    document.getElementById("btnConfirmMerge").onclick = () => {
+      try {
+        const targetId = document.getElementById("mergeTargetSelect").value;
+        const rec = store.simulados[targetId];
+        const incoming = extractJsonPayload(document.getElementById("jsonInput").value);
+        const existingIds = new Set(rec.data.questoes.map(q => q.id));
+        let added = 0;
+        incoming.questoes.forEach(q => {
+          if (!existingIds.has(q.id)) {
+            rec.data.questoes.push(q);
+            existingIds.add(q.id);
+            added++;
+          }
+        });
+        rec.progress.finished = false;
+        saveStore();
+        document.getElementById("mergeTargetWrap").classList.add("hidden");
+        document.getElementById("jsonInput").value = "";
+        renderLibrary();
+        showToast(`${added} novas questões mescladas com sucesso!`);
+      } catch (err) {
+        alert("Erro ao mesclar lote:\n" + err.message);
+      }
+    };
+
+    document.getElementById("btnHome").onclick = () => setView("home");
+    document.getElementById("btnReportHome").onclick = () => setView("home");
+    document.getElementById("btnBackToQuiz").onclick = () => { setView("quiz"); renderQuestion(); };
+
+    document.getElementById("btnToggleMode").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      rec.progress.mode = rec.progress.mode === "study" ? "exam" : "study";
+      saveStore();
+      renderQuestion();
+      showToast(rec.progress.mode === "study" ? "Modo Estudo ativado (feedback imediato)" : "Modo Prova ativado (feedback ao final)");
+    };
+
+    document.getElementById("btnPause").onclick = () => {
+      isPaused = !isPaused;
+      if (!isPaused) lastTick = Date.now();
+      updatePauseBtn();
+      showToast(isPaused ? "Cronômetro pausado." : "Cronômetro retomado.");
+    };
+
+    document.getElementById("btnFlag").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      const q = rec.data.questoes[rec.progress.currentIndex];
+      rec.progress.flagged[q.id] = !rec.progress.flagged[q.id];
+      saveStore();
+      renderQuestion();
+    };
+
+    document.getElementById("btnConfirmAnswer").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      const q = rec.data.questoes[rec.progress.currentIndex];
+      if (!rec.progress.answers[q.id]) return;
+      rec.progress.confirmed[q.id] = true;
+      saveStore();
+      renderQuestion();
+    };
+
+    document.getElementById("btnPrev").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (rec.progress.currentIndex > 0) {
+        rec.progress.currentIndex--;
+        saveStore();
+        renderQuestion();
+      }
+    };
+
+    document.getElementById("btnNext").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (rec.progress.currentIndex < rec.data.questoes.length - 1) {
+        rec.progress.currentIndex++;
+        saveStore();
+        renderQuestion();
+      }
+    };
+
+    document.getElementById("btnFinishExam").onclick = () => {
+      renderReport();
+      setView("report");
+    };
+
+    document.getElementById("btnResetSim").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (!confirm("Zerar todas as respostas e cronômetros deste simulado?")) return;
+      const mode = rec.progress.mode;
+      rec.progress = createSimRecord(rec.data).progress;
+      rec.progress.mode = mode;
+      saveStore();
+      renderQuestion();
+      showToast("Simulado reiniciado.");
+    };
+
+    // Export / Import full backup (Notebook <-> Android)
+    document.getElementById("btnExportBackup").onclick = () => {
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `oab48-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup exportado! Envie o arquivo para o outro aparelho.");
+    };
+
+    document.getElementById("btnImportBackup").onclick = () => document.getElementById("fileImportBackup").click();
+    document.getElementById("fileImportBackup").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const imported = JSON.parse(r.result);
+          if (!imported || !imported.simulados) throw new Error("Arquivo de backup inválido.");
+          Object.assign(store.simulados, imported.simulados);
+          saveStore();
+          renderLibrary();
+          showToast("Backup importado e mesclado com sucesso!");
+        } catch (err) {
+          alert("Erro ao importar backup:\n" + err.message);
+        }
+      };
+      r.readAsText(f, "utf-8");
+      e.target.value = "";
+    };
+
+
+    // =========================================================================
+    // PWA INSTALL & SERVICE WORKER
+    // =========================================================================
+    let deferredInstallPrompt = null;
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("btnInstallPwa").classList.remove("hidden");
+    });
+    document.getElementById("btnInstallPwa").onclick = async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById("btnInstallPwa").classList.add("hidden");
+    };
+
+    // =========================================================================
+    // AUTOMATIC CROSS-DEVICE CLOUD SYNC (PRIVATE GITHUB GIST)
+    // =========================================================================
+    const SYNC_CFG_KEY = "oab48_neon_sync_cfg_v1";
+    const GIST_FILENAME = "oab48-simulador-sync.json";
+    let syncCfg = loadSyncCfg();
+    let syncPushTimer = null;
+    let isSyncingNow = false;
+
+    function loadSyncCfg() {
+      try {
+        const raw = localStorage.getItem(SYNC_CFG_KEY);
+        return raw ? JSON.parse(raw) : { token: "", gistId: "", lastSync: "" };
+      } catch { return { token: "", gistId: "", lastSync: "" }; }
+    }
+
+    function saveSyncCfg() {
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg));
+      updateSyncUi();
+    }
+
+    function setSyncState(state, label) {
+      const dot = document.getElementById("syncDot");
+      const lbl = document.getElementById("syncLabel");
+      dot.className = "sync-dot" + (state ? " " + state : "");
+      lbl.textContent = label;
+    }
+
+    function updateSyncUi() {
+      const connected = !!(syncCfg.token && syncCfg.gistId);
+      document.getElementById("syncTokenInput").value = syncCfg.token || "";
+      document.getElementById("syncGistInput").value = syncCfg.gistId || "";
+      document.getElementById("btnCopyPair").classList.toggle("hidden", !connected);
+      document.getElementById("btnDisconnectSync").classList.toggle("hidden", !syncCfg.token);
+      const box = document.getElementById("syncStatusBox");
+      if (connected) {
+        setSyncState("synced", "Sync: Ativo");
+        box.textContent = `Conectado ao Gist privado (${syncCfg.gistId.slice(0, 8)}...). Última sincronização: ${syncCfg.lastSync ? new Date(syncCfg.lastSync).toLocaleString("pt-BR") : "agora"}.`;
+      } else if (syncCfg.token) {
+        setSyncState("syncing", "Sync: Pendente");
+        box.textContent = "Token informado. Clique em 'Conectar & Sincronizar Agora' para vincular.";
+      } else {
+        setSyncState("", "Sync: Local");
+        box.textContent = "Status: apenas salvamento local no navegador.";
+      }
+    }
+
+    function mergeStores(localStore, remoteStore) {
+      const merged = { simulados: {} };
+      const allIds = new Set([
+        ...Object.keys(localStore?.simulados || {}),
+        ...Object.keys(remoteStore?.simulados || {})
+      ]);
+      allIds.forEach(id => {
+        const loc = localStore?.simulados?.[id];
+        const rem = remoteStore?.simulados?.[id];
+        if (loc && !rem) { merged.simulados[id] = loc; return; }
+        if (rem && !loc) { merged.simulados[id] = rem; return; }
+        const locTime = Date.parse(loc.progress?.updatedAt || 0) || 0;
+        const remTime = Date.parse(rem.progress?.updatedAt || 0) || 0;
+        // Prefer whichever has more recent updatedAt; merge question banks if sizes differ
+        const winner = remTime > locTime ? rem : loc;
+        const loser = remTime > locTime ? loc : rem;
+        const existingQ = new Set((winner.data?.questoes || []).map(q => q.id));
+        const extraQ = (loser.data?.questoes || []).filter(q => !existingQ.has(q.id));
+        if (extraQ.length > 0) {
+          winner.data.questoes = [...winner.data.questoes, ...extraQ];
+        }
+        merged.simulados[id] = winner;
+      });
+      return merged;
+    }
+
+    async function ghFetch(url, method = "GET", body = null) {
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Authorization": `Bearer ${syncCfg.token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`GitHub API ${res.status}: ${txt.slice(0, 140)}`);
+      }
+      return res.json();
+    }
+
+    async function findOrCreateGist() {
+      if (syncCfg.gistId) return syncCfg.gistId;
+      // Search user's existing gists for our sync file first (auto-pairs 2nd device!)
+      const gists = await ghFetch("https://api.github.com/gists?per_page=30");
+      const found = gists.find(g => g.files && g.files[GIST_FILENAME]);
+      if (found) {
+        syncCfg.gistId = found.id;
+        saveSyncCfg();
+        return found.id;
+      }
+      // Otherwise create a brand-new private Gist
+      const created = await ghFetch("https://api.github.com/gists", "POST", {
+        description: "Simulador OAB 48 Neon - Sincronização Automática de Progresso",
+        public: false,
+        files: {
+          [GIST_FILENAME]: { content: JSON.stringify(store, null, 2) }
+        }
+      });
+      syncCfg.gistId = created.id;
+      saveSyncCfg();
+      return created.id;
+    }
+
+    async function syncNow(silent = false) {
+      if (!syncCfg.token || !navigator.onLine || isSyncingNow) return;
+      isSyncingNow = true;
+      setSyncState("syncing", "Sincronizando...");
+      try {
+        const gistId = await findOrCreateGist();
+        const gist = await ghFetch(`https://api.github.com/gists/${gistId}`);
+        const fileObj = gist.files?.[GIST_FILENAME];
+        let remoteStore = { simulados: {} };
+        if (fileObj && fileObj.content) {
+          try { remoteStore = JSON.parse(fileObj.content); } catch {}
+        }
+        const merged = mergeStores(store, remoteStore);
+        store = merged;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+
+        // Push merged state back to Gist
+        await ghFetch(`https://api.github.com/gists/${gistId}`, "PATCH", {
+          files: {
+            [GIST_FILENAME]: { content: JSON.stringify(store, null, 2) }
+          }
+        });
+        syncCfg.lastSync = new Date().toISOString();
+        saveSyncCfg();
+        if (!silent) showToast("Sincronizado na nuvem com sucesso!");
+        // Refresh current view silently
+        if (!document.getElementById("viewHome").classList.contains("hidden")) renderLibrary();
+        else if (!document.getElementById("viewQuiz").classList.contains("hidden") && activeSimId && store.simulados[activeSimId]) renderQuestion();
+      } catch (err) {
+        console.error(err);
+        setSyncState("error", "Sync: Erro");
+        if (!silent) alert("Erro na sincronização:
+" + err.message);
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    function scheduleAutoSync() {
+      if (!syncCfg.token || !syncCfg.gistId || !navigator.onLine) return;
+      clearTimeout(syncPushTimer);
+      syncPushTimer = setTimeout(() => { syncNow(true); }, 4000);
+    }
+
+    // Wrap saveStore to automatically trigger debounced cloud sync
+    const _origSaveStore = saveStore;
+    saveStore = function() {
+      _origSaveStore();
+      scheduleAutoSync();
+    };
+
+    // Sync modal bindings
+    document.getElementById("btnOpenSync").onclick = () => {
+      updateSyncUi();
+      document.getElementById("modalSync").classList.remove("hidden");
+    };
+    document.getElementById("btnCloseSync").onclick = () => {
+      document.getElementById("modalSync").classList.add("hidden");
+    };
+    document.getElementById("btnSaveAndSync").onclick = async () => {
+      const tk = document.getElementById("syncTokenInput").value.trim();
+      const gid = document.getElementById("syncGistInput").value.trim();
+      if (!tk) { alert("Informe o Token do GitHub."); return; }
+      syncCfg.token = tk;
+      syncCfg.gistId = gid;
+      saveSyncCfg();
+      await syncNow(false);
+    };
+    document.getElementById("btnCopyPair").onclick = async () => {
+      const code = btoa(JSON.stringify({ t: syncCfg.token, g: syncCfg.gistId }));
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast("Código de pareamento copiado! Cole no Android em Sync → Pareamento.");
+      } catch {
+        prompt("Copie este código e cole no Android:", code);
+      }
+    };
+    document.getElementById("btnApplyPair").onclick = async () => {
+      try {
+        const raw = document.getElementById("syncPairInput").value.trim();
+        const obj = JSON.parse(atob(raw));
+        if (!obj.t || !obj.g) throw new Error("Código inválido.");
+        syncCfg.token = obj.t;
+        syncCfg.gistId = obj.g;
+        document.getElementById("syncPairInput").value = "";
+        saveSyncCfg();
+        await syncNow(false);
+      } catch (e) {
+        alert("Código de pareamento inválido.");
+      }
+    };
+    document.getElementById("btnDisconnectSync").onclick = () => {
+      if (!confirm("Desconectar sincronização em nuvem neste aparelho? Seus dados locais serão mantidos.")) return;
+      syncCfg = { token: "", gistId: "", lastSync: "" };
+      saveSyncCfg();
+      showToast("Sincronização desconectada.");
+    };
+
+    window.addEventListener("online", () => syncNow(true));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncNow(true);
+    });
+
+    updateSyncUi();
+    if (syncCfg.token && syncCfg.gistId) syncNow(true);
+
+    // Init
+    setView("home");
+  </script>
+</body>
+</html>
