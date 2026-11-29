@@ -1,6 +1,6 @@
 {
-  "name": "Simulador OAB 48º EOU — Neon",
-  "short_name": "OAB 48 Neon",
+  "name": "OAB Questões",
+  "short_name": "OAB Questões",
   "description": "Simulador interativo OAB 48º EOU com cronômetros persistentes, feedback completo e sincronização automática entre Notebook e Android.",
   "start_url": "./index.html",
   "scope": "./",
