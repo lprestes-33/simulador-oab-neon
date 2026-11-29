@@ -1882,8 +1882,7 @@
       } catch (err) {
         console.error(err);
         setSyncState("error", "Sync: Erro");
-        if (!silent) alert("Erro na sincronização:
-" + err.message);
+        if (!silent) alert("Erro na sincronização:\n" + err.message);
       } finally {
         isSyncingNow = false;
       }
