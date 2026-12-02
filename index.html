@@ -891,6 +891,27 @@
       accent-color: var(--cyan);
       cursor: pointer;
     }
+
+    /* PWA Update Banner */
+    .update-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(15, 21, 36, 0.97);
+      border: 1px solid var(--green);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55), 0 0 20px rgba(52, 211, 153, 0.22);
+      backdrop-filter: blur(12px);
+      max-width: 94vw;
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -1226,6 +1247,12 @@
         <button class="btn btn-sm" id="btnToggleSfx">Ligado</button>
       </div>
     </div>
+  </div>
+
+  <div id="updateBanner" class="update-banner hidden" role="status" aria-live="polite">
+    <span>🚀 <strong>Nova atualização disponível!</strong></span>
+    <button class="btn btn-sm btn-green" id="btnAppUpdateNow">Atualizar Agora</button>
+    <button class="btn btn-sm" id="btnAppUpdateLater">Depois</button>
   </div>
 
   <div id="toast" class="toast hidden"></div>
@@ -2159,12 +2186,59 @@
 
 
     // =========================================================================
-    // PWA INSTALL & SERVICE WORKER
+    // PWA INSTALL & SERVICE WORKER (WITH USER UPDATE PROMPT)
     // =========================================================================
     let deferredInstallPrompt = null;
+    let waitingSw = null;
+    let isRefreshingForUpdate = false;
+
+    function promptSwUpdate(worker) {
+      if (!worker) return;
+      waitingSw = worker;
+      document.getElementById("updateBanner").classList.remove("hidden");
+    }
+
+    document.getElementById("btnAppUpdateNow").onclick = () => {
+      if (waitingSw) {
+        waitingSw.postMessage({ type: "SKIP_WAITING" });
+      } else {
+        window.location.reload();
+      }
+    };
+    document.getElementById("btnAppUpdateLater").onclick = () => {
+      document.getElementById("updateBanner").classList.add("hidden");
+    };
+
     if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (isRefreshingForUpdate) return;
+        isRefreshingForUpdate = true;
+        window.location.reload();
+      });
+
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            promptSwUpdate(reg.waiting);
+          }
+          reg.addEventListener("updatefound", () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener("statechange", () => {
+              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                promptSwUpdate(newWorker);
+              }
+            });
+          });
+
+          const checkForUpdates = () => reg.update().catch(() => {});
+          checkForUpdates();
+          window.addEventListener("online", checkForUpdates);
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") checkForUpdates();
+          });
+          setInterval(checkForUpdates, 15 * 60 * 1000);
+        }).catch(() => {});
       });
     }
     window.addEventListener("beforeinstallprompt", (e) => {
