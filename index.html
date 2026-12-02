@@ -14,23 +14,23 @@
   <title>OAB Questões</title>
   <style>
     :root {
-      --bg-0: #060811;
-      --bg-1: #0c1021;
-      --bg-2: #121831;
-      --bg-card: rgba(16, 22, 44, 0.88);
-      --border: rgba(99, 132, 255, 0.22);
-      --border-strong: rgba(0, 240, 255, 0.45);
-      --text-1: #eef3ff;
-      --text-2: #9fb0d6;
-      --text-3: #68789e;
-      --cyan: #00f0ff;
-      --magenta: #ff2bd6;
-      --violet: #8b5cf6;
-      --green: #00f59b;
-      --red: #ff3b6b;
-      --amber: #ffb800;
-      --shadow-cyan: 0 0 18px rgba(0, 240, 255, 0.25);
-      --shadow-magenta: 0 0 18px rgba(255, 43, 214, 0.25);
+      --bg-0: #090d16;
+      --bg-1: #0f1524;
+      --bg-2: #161f33;
+      --bg-card: rgba(17, 24, 41, 0.94);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text-1: #e8edf5;
+      --text-2: #9aa9c4;
+      --text-3: #64748b;
+      --cyan: #38bdf8;
+      --magenta: #e879f9;
+      --violet: #818cf8;
+      --green: #34d399;
+      --red: #fb7185;
+      --amber: #fbbf24;
+      --shadow-cyan: 0 2px 12px rgba(56, 189, 248, 0.14);
+      --shadow-magenta: 0 2px 12px rgba(232, 121, 249, 0.14);
       --radius: 14px;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
     }
@@ -41,14 +41,14 @@
       margin: 0;
       padding: 0;
       background:
-        radial-gradient(circle at 12% 8%, rgba(0, 240, 255, 0.09), transparent 36%),
-        radial-gradient(circle at 88% 12%, rgba(255, 43, 214, 0.08), transparent 38%),
-        radial-gradient(circle at 50% 95%, rgba(139, 92, 246, 0.09), transparent 45%),
+        radial-gradient(circle at 15% 5%, rgba(56, 189, 248, 0.05), transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(129, 140, 248, 0.04), transparent 40%),
         var(--bg-0);
       color: var(--text-1);
       font-family: var(--font);
       min-height: 100vh;
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
 
     button, input, textarea, select {
@@ -342,6 +342,26 @@
     #questionCard {
       --q-scale: 1;
       padding: calc(16px * var(--q-scale));
+      border-top: 2px solid rgba(56, 189, 248, 0.42);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Neurolearning Deep Focus Mode (Zero Peripheral Distractions) */
+    body.focus-mode #viewQuiz .hud,
+    body.focus-mode #viewQuiz aside.card,
+    body.focus-mode #qMetaPills,
+    body.focus-mode #btnOpenSync,
+    body.focus-mode #btnExportBackup,
+    body.focus-mode #btnImportBackup {
+      display: none !important;
+    }
+    body.focus-mode #viewQuiz .quiz-grid {
+      grid-template-columns: 1fr;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    body.focus-mode .topbar {
+      background: rgba(9, 13, 22, 0.94);
     }
 
     .q-header {
@@ -363,9 +383,11 @@
 
     .q-stem {
       font-size: calc(15px * var(--q-scale));
-      line-height: calc(1.32 + 0.28 * var(--q-scale));
+      line-height: calc(1.36 + 0.28 * var(--q-scale));
       color: var(--text-1);
       white-space: pre-line;
+      max-width: 72ch;
+      letter-spacing: 0.01em;
       margin-bottom: calc(12px * var(--q-scale));
     }
 
@@ -745,11 +767,13 @@
       cursor: pointer;
       font-size: 13px;
       font-weight: 700;
-      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      opacity: 0.78;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
     }
     .music-fab:hover {
+      opacity: 1;
       transform: translateY(-2px);
-      box-shadow: 0 6px 28px rgba(0, 240, 255, 0.34);
+      box-shadow: 0 6px 28px rgba(56, 189, 248, 0.28);
     }
     .music-fab.playing {
       border-color: var(--green);
@@ -880,6 +904,7 @@
       </div>
       <div class="topbar-actions">
         <button class="btn btn-sm hidden" id="btnHome">Biblioteca</button>
+        <button class="btn btn-sm hidden" id="btnFocusMode" title="Modo Foco Total: oculta cronômetros e distrações">🎯 Foco</button>
         <button class="btn btn-sm hidden" id="btnToggleMode"></button>
         <button class="btn btn-sm hidden" id="btnPause">Pausar</button>
         <button class="btn btn-sm btn-primary hidden" id="btnInstallPwa">Instalar App</button>
@@ -1488,6 +1513,7 @@
 
       const inQuiz = view === "quiz";
       document.getElementById("btnHome").classList.toggle("hidden", view === "home");
+      document.getElementById("btnFocusMode").classList.toggle("hidden", !inQuiz);
       document.getElementById("btnToggleMode").classList.toggle("hidden", !inQuiz);
       document.getElementById("btnPause").classList.toggle("hidden", !inQuiz);
 
@@ -3173,6 +3199,32 @@
     document.getElementById("btnPrev").onclick = () => { stopSpeech(); _origPrev(); };
     const _origNext = document.getElementById("btnNext").onclick;
     document.getElementById("btnNext").onclick = () => { stopSpeech(); _origNext(); };
+
+    // =========================================================================
+    // NEUROLEARNING DEEP FOCUS MODE (ZERO PERIPHERAL DISTRACTIONS)
+    // =========================================================================
+    const FOCUS_CFG_KEY = "oab48_focus_mode_v1";
+    let isFocusMode = (() => {
+      try { return localStorage.getItem(FOCUS_CFG_KEY) === "1"; } catch { return false; }
+    })();
+
+    function applyFocusModeUi() {
+      document.body.classList.toggle("focus-mode", isFocusMode);
+      const btn = document.getElementById("btnFocusMode");
+      if (btn) {
+        btn.textContent = isFocusMode ? "🎯 Foco: ON" : "🎯 Foco";
+        btn.classList.toggle("btn-green", isFocusMode);
+      }
+      requestAnimationFrame(fitQuestionToViewport);
+    }
+
+    document.getElementById("btnFocusMode").onclick = () => {
+      isFocusMode = !isFocusMode;
+      try { localStorage.setItem(FOCUS_CFG_KEY, isFocusMode ? "1" : "0"); } catch {}
+      applyFocusModeUi();
+      showToast(isFocusMode ? "🎯 Modo Foco ativado — zero distrações!" : "Modo padrão restaurado.");
+    };
+    applyFocusModeUi();
 
     // Init
     setView("home");
