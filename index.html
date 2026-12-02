@@ -310,26 +310,26 @@
     .hud {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
 
     .hud-box {
       background: var(--bg-1);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 10px;
+      padding: 7px 10px;
     }
 
     .hud-label {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-3);
       text-transform: uppercase;
       letter-spacing: 0.6px;
     }
 
     .hud-val {
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       margin-top: 2px;
@@ -339,36 +339,41 @@
     .hud-val.magenta { color: #ff6de2; text-shadow: 0 0 12px rgba(255, 43, 214, 0.35); }
     .hud-val.green { color: var(--green); }
 
+    #questionCard {
+      --q-scale: 1;
+      padding: calc(16px * var(--q-scale));
+    }
+
     .q-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
+      margin-bottom: calc(10px * var(--q-scale));
+      padding-bottom: calc(9px * var(--q-scale));
       border-bottom: 1px solid var(--border);
     }
 
     .q-number {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       color: var(--cyan);
     }
 
     .q-stem {
-      font-size: 15.5px;
-      line-height: 1.65;
+      font-size: calc(15px * var(--q-scale));
+      line-height: calc(1.32 + 0.28 * var(--q-scale));
       color: var(--text-1);
       white-space: pre-line;
-      margin-bottom: 18px;
+      margin-bottom: calc(12px * var(--q-scale));
     }
 
     /* Options */
     .options-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: calc(8px * var(--q-scale));
     }
 
     .option-row {
@@ -382,15 +387,15 @@
       text-align: left;
       background: var(--bg-1);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px 14px;
+      border-radius: 11px;
+      padding: calc(10px * var(--q-scale)) calc(12px * var(--q-scale));
       display: flex;
       align-items: flex-start;
-      gap: 12px;
+      gap: calc(10px * var(--q-scale));
       cursor: pointer;
       transition: all 0.16s ease;
-      font-size: 14.5px;
-      line-height: 1.5;
+      font-size: calc(14px * var(--q-scale));
+      line-height: calc(1.25 + 0.22 * var(--q-scale));
     }
 
     .option-btn:hover:not(:disabled) {
@@ -470,11 +475,13 @@
 
     /* Feedback Box */
     .feedback-box {
-      margin-top: 18px;
+      margin-top: 12px;
       border-radius: 12px;
-      padding: 16px;
+      padding: 12px 14px;
       border: 1px solid var(--border);
       background: rgba(10, 15, 32, 0.95);
+      max-height: 28vh;
+      overflow-y: auto;
     }
 
     .feedback-box.ok { border-color: rgba(0, 245, 155, 0.55); }
@@ -623,10 +630,11 @@
     @media (max-width: 860px) {
       .hero { grid-template-columns: 1fr; }
       .quiz-grid { grid-template-columns: 1fr; }
-      .hud { grid-template-columns: repeat(2, 1fr); }
+      .hud { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+      .hud-box { padding: 5px 7px; }
+      .hud-label { font-size: 9px; }
+      .hud-val { font-size: 13px; }
       .nav-grid { grid-template-columns: repeat(6, 1fr); }
-      .q-stem { font-size: 15px; }
-      .option-btn { padding: 12px; font-size: 14px; }
     }
 
     /* Sync Status & Modal */
@@ -674,6 +682,173 @@
     .field-input:focus {
       border-color: var(--cyan);
       box-shadow: var(--shadow-cyan);
+    }
+
+    /* Encouragement / Incentive Banner on Correct Answer */
+    .incentive-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(0, 245, 155, 0.16), rgba(0, 240, 255, 0.10));
+      border: 1px solid rgba(0, 245, 155, 0.45);
+      box-shadow: 0 0 18px rgba(0, 245, 155, 0.14);
+      animation: incentivePop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .incentive-clap {
+      font-size: 28px;
+      line-height: 1;
+      display: inline-block;
+      animation: clapBounce 0.9s ease-in-out 2;
+      flex-shrink: 0;
+    }
+    .incentive-title {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--green);
+      letter-spacing: 0.2px;
+    }
+    .incentive-msg {
+      font-size: 13px;
+      color: var(--text-1);
+      margin-top: 2px;
+    }
+    @keyframes clapBounce {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.25) rotate(-10deg); }
+      50% { transform: scale(1.1) rotate(8deg); }
+      75% { transform: scale(1.22) rotate(-6deg); }
+    }
+    @keyframes incentivePop {
+      from { opacity: 0; transform: translateY(6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Floating Study Music Player */
+    .music-fab {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(12, 18, 38, 0.94);
+      border: 1px solid var(--cyan);
+      color: var(--text-1);
+      box-shadow: 0 4px 24px rgba(0, 240, 255, 0.22);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .music-fab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 28px rgba(0, 240, 255, 0.34);
+    }
+    .music-fab.playing {
+      border-color: var(--green);
+      box-shadow: 0 4px 24px rgba(0, 245, 155, 0.26);
+    }
+    .music-eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+    }
+    .music-eq span {
+      width: 3px;
+      background: var(--green);
+      border-radius: 2px;
+      height: 5px;
+      transition: height 0.2s;
+    }
+    .music-fab.playing .music-eq span:nth-child(1) { animation: eqBar 0.7s infinite ease-in-out; }
+    .music-fab.playing .music-eq span:nth-child(2) { animation: eqBar 0.55s infinite ease-in-out 0.15s; }
+    .music-fab.playing .music-eq span:nth-child(3) { animation: eqBar 0.8s infinite ease-in-out 0.3s; }
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+
+    .music-panel {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 96;
+      width: 330px;
+      max-width: calc(100vw - 28px);
+      background: rgba(11, 16, 34, 0.96);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(0, 240, 255, 0.16);
+      backdrop-filter: blur(14px);
+    }
+    .music-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .music-track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 230px;
+      overflow-y: auto;
+      margin: 8px 0 10px;
+      padding-right: 2px;
+    }
+    .music-track {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-1);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .music-track:hover {
+      border-color: rgba(0, 240, 255, 0.45);
+      background: rgba(0, 240, 255, 0.06);
+    }
+    .music-track.active {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+    }
+    .music-track-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+    .music-track-meta {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+    .music-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .music-vol {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
     }
   </style>
 </head>
@@ -772,7 +947,7 @@
 
       <div class="quiz-grid">
         <!-- Main Question Card -->
-        <div class="card">
+        <div class="card" id="questionCard">
           <div class="q-header">
             <div>
               <div class="q-number" id="qNumber">Questão 1</div>
@@ -780,6 +955,7 @@
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn btn-sm" id="btnFlag">Marcar revisão</button>
+              <button class="btn btn-sm btn-danger" id="btnDeleteQuestion" title="Excluir esta questão do simulado">🗑️ Excluir</button>
             </div>
           </div>
 
@@ -904,6 +1080,31 @@
           <button class="btn btn-danger hidden" id="btnDisconnectSync">Desconectar</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- FLOATING STUDY MUSIC PLAYER -->
+  <button id="musicFab" class="music-fab" title="Abrir player de música para estudo">
+    <span class="music-eq"><span></span><span></span><span></span></span>
+    <span id="musicFabLabel">🎵 Música Estudo</span>
+  </button>
+
+  <div id="musicPanel" class="music-panel hidden" role="dialog" aria-label="Player de Música para Estudo">
+    <div class="music-panel-header">
+      <div>
+        <div style="font-size:14px; font-weight:800; color:var(--cyan);">🎵 Som para Estudo</div>
+        <div style="font-size:11px; color:var(--text-2);">Baseado em ciência do foco (sem letras, 100% offline)</div>
+      </div>
+      <button class="btn btn-sm" id="btnMusicClose" title="Minimizar player">—</button>
+    </div>
+
+    <div class="music-track-list" id="musicTrackList"></div>
+
+    <div class="music-controls">
+      <button class="btn btn-sm btn-primary" id="btnMusicToggle">▶ Tocar</button>
+      <button class="btn btn-sm" id="btnMusicNext" title="Próxima faixa">⏭</button>
+      <span style="font-size:12px; color:var(--text-2);" title="Volume">🔊</span>
+      <input type="range" id="musicVolume" class="music-vol" min="0" max="100" value="45" />
     </div>
   </div>
 
@@ -1425,7 +1626,20 @@
       if (showFeedback) {
         const isHit = q.anulada || (selected === q.gabarito);
         fb.className = `feedback-box ${isHit ? "ok" : "err"}`;
-        let html = `
+        let html = "";
+        if (isHit && !q.anulada) {
+          const phrase = INCENTIVE_PHRASES[idx % INCENTIVE_PHRASES.length];
+          html += `
+            <div class="incentive-banner">
+              <span class="incentive-clap" aria-hidden="true">👏</span>
+              <div>
+                <div class="incentive-title">Parabéns!</div>
+                <div class="incentive-msg">${escapeHtml(phrase)}</div>
+              </div>
+            </div>
+          `;
+        }
+        html += `
           <div class="feedback-title" style="color:${isHit ? "var(--green)" : "var(--red)"}">
             ${q.anulada ? "⚠ Questão Anulada pela FGV (pontuada)" : isHit ? "✔ Resposta Correta!" : `✘ Resposta Incorreta — Gabarito Oficial: ${escapeHtml(q.gabarito || "?")}`}
           </div>
@@ -1477,7 +1691,24 @@
         };
         grid.appendChild(dot);
       });
+
+      fitQuestionToViewport();
     }
+
+    function fitQuestionToViewport() {
+      const card = document.getElementById("questionCard");
+      const viewQuiz = document.getElementById("viewQuiz");
+      if (!card || !viewQuiz || viewQuiz.classList.contains("hidden")) return;
+      window.scrollTo({ top: 0, behavior: "instant" });
+      let scale = 1;
+      card.style.setProperty("--q-scale", "1");
+      const maxBottom = window.innerHeight - 10;
+      while (scale > 0.68 && card.getBoundingClientRect().bottom > maxBottom) {
+        scale = Math.round((scale - 0.04) * 100) / 100;
+        card.style.setProperty("--q-scale", String(scale));
+      }
+    }
+    window.addEventListener("resize", () => requestAnimationFrame(fitQuestionToViewport));
 
     function renderReport() {
       const rec = store.simulados[activeSimId];
@@ -1640,6 +1871,40 @@
       renderQuestion();
     };
 
+    const INCENTIVE_PHRASES = [
+      "Excelente! Cada acerto deixa você mais perto da OAB!",
+      "Mandou muito bem! Continue nesse ritmo!",
+      "Acertou em cheio! Conhecimento consolidado!",
+      "Show! Mais um passo firme rumo à aprovação!",
+      "Brilhante! Sua dedicação está fazendo a diferença!",
+      "Isso aí! Foco total e confiança lá em cima!",
+      "Perfeito! Raciocínio jurídico afiado!",
+      "Sensacional! Você domina esse ponto!"
+    ];
+
+    function playSuccessChime() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.3);
+        });
+        setTimeout(() => ctx.close().catch(() => {}), 800);
+      } catch {}
+    }
+
     document.getElementById("btnConfirmAnswer").onclick = () => {
       const rec = store.simulados[activeSimId];
       const q = rec.data.questoes[rec.progress.currentIndex];
@@ -1647,6 +1912,45 @@
       rec.progress.confirmed[q.id] = true;
       saveStore();
       renderQuestion();
+      const isHit = q.anulada || (rec.progress.answers[q.id] === q.gabarito);
+      if (isHit && !q.anulada) {
+        playSuccessChime();
+        showToast("👏 Parabéns! Resposta correta!");
+      }
+    };
+
+    document.getElementById("btnDeleteQuestion").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      const qs = rec.data.questoes;
+      const idx = rec.progress.currentIndex;
+      const q = qs[idx];
+      if (!q) return;
+      if (!confirm(`Excluir a Questão ${idx + 1} deste simulado? Esta ação não pode ser desfeita.`)) return;
+
+      qs.splice(idx, 1);
+      delete rec.progress.answers[q.id];
+      delete rec.progress.confirmed[q.id];
+      delete rec.progress.flagged[q.id];
+      delete rec.progress.eliminated[q.id];
+      delete rec.progress.questionSeconds[q.id];
+      rec.progress.updatedAt = new Date().toISOString();
+
+      if (qs.length === 0) {
+        delete store.simulados[activeSimId];
+        activeSimId = null;
+        saveStore();
+        setView("home");
+        showToast("Última questão excluída. Simulado removido.");
+        return;
+      }
+
+      if (rec.progress.currentIndex >= qs.length) {
+        rec.progress.currentIndex = qs.length - 1;
+      }
+      saveStore();
+      renderQuestion();
+      showToast("Questão excluída do simulado.");
     };
 
     document.getElementById("btnPrev").onclick = () => {
@@ -1956,6 +2260,319 @@
 
     updateSyncUi();
     if (syncCfg.token && syncCfg.gistId) syncNow(true);
+
+    // =========================================================================
+    // FLOATING STUDY MUSIC PLAYER (WEB AUDIO SYNTHESIS - 100% OFFLINE)
+    // =========================================================================
+    const MUSIC_CFG_KEY = "oab48_music_cfg_v1";
+    const STUDY_TRACKS = [
+      {
+        id: "lofi",
+        title: "Lo-Fi Chill Study",
+        meta: "80 BPM • Reduz estresse e mantém o ritmo",
+        type: "lofi"
+      },
+      {
+        id: "classical",
+        title: "Piano Clássico / Barroco",
+        meta: "64 BPM • Memória e raciocínio lógico",
+        type: "classical"
+      },
+      {
+        id: "alpha",
+        title: "Ondas Alfa (10 Hz)",
+        meta: "Binaural • Foco relaxado e estado de flow",
+        type: "alpha"
+      },
+      {
+        id: "gamma",
+        title: "Ondas Gama (40 Hz)",
+        meta: "Binaural • Alta atenção e memorização",
+        type: "gamma"
+      },
+      {
+        id: "rain",
+        title: "Chuva Suave & Ruído Marrom",
+        meta: "Mascaramento acústico • Leitura profunda",
+        type: "rain"
+      }
+    ];
+
+    let musicCfg = (() => {
+      try {
+        const raw = localStorage.getItem(MUSIC_CFG_KEY);
+        return raw ? JSON.parse(raw) : { trackId: "lofi", volume: 45 };
+      } catch {
+        return { trackId: "lofi", volume: 45 };
+      }
+    })();
+
+    let audioCtx = null;
+    let masterGain = null;
+    let activeNodes = [];
+    let activeTimers = [];
+    let isMusicPlaying = false;
+
+    function saveMusicCfg() {
+      try { localStorage.setItem(MUSIC_CFG_KEY, JSON.stringify(musicCfg)); } catch {}
+    }
+
+    function stopMusicEngine() {
+      activeTimers.forEach(id => clearInterval(id));
+      activeTimers = [];
+      activeNodes.forEach(n => {
+        try { if (typeof n.stop === "function") n.stop(); } catch {}
+        try { if (typeof n.disconnect === "function") n.disconnect(); } catch {}
+      });
+      activeNodes = [];
+      if (masterGain && audioCtx) {
+        try { masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05); } catch {}
+      }
+      isMusicPlaying = false;
+      updateMusicUi();
+    }
+
+    function ensureAudioCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) throw new Error("Seu navegador não suporta Web Audio API.");
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+        masterGain = audioCtx.createGain();
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const vol = Math.max(0, Math.min(1, (musicCfg.volume ?? 45) / 100));
+      masterGain.gain.setTargetAtTime(vol * 0.45, audioCtx.currentTime, 0.08);
+    }
+
+    function createBrownNoiseBuffer(ctx, seconds = 4) {
+      const len = ctx.sampleRate * seconds;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= 3.2;
+      }
+      return buf;
+    }
+
+    function playNote(freq, duration, when, type = "triangle", vol = 0.14, cutoff = 1200) {
+      if (!audioCtx || !masterGain) return;
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, when);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(cutoff, when);
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(vol, when + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(masterGain);
+      osc.start(when);
+      osc.stop(when + duration + 0.05);
+    }
+
+    function startTrackEngine(trackId) {
+      stopMusicEngine();
+      ensureAudioCtx();
+      isMusicPlaying = true;
+      updateMusicUi();
+
+      if (trackId === "lofi") {
+        // Subtle vinyl/rain warmth
+        const src = audioCtx.createBufferSource();
+        src.buffer = createBrownNoiseBuffer(audioCtx, 4);
+        src.loop = true;
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = "lowpass";
+        filt.frequency.value = 380;
+        const ng = audioCtx.createGain();
+        ng.gain.value = 0.08;
+        src.connect(filt);
+        filt.connect(ng);
+        ng.connect(masterGain);
+        src.start();
+        activeNodes.push(src, filt, ng);
+
+        // Warm Lo-Fi chord progression (Cmaj7 - Am7 - Fmaj7 - G6) at 80 BPM
+        const chords = [
+          [261.63, 329.63, 392.00, 493.88],
+          [220.00, 261.63, 329.63, 392.00],
+          [174.61, 220.00, 261.63, 329.63],
+          [196.00, 246.94, 293.66, 329.63]
+        ];
+        let step = 0;
+        const scheduleChord = () => {
+          if (!isMusicPlaying) return;
+          const now = audioCtx.currentTime;
+          const ch = chords[step % chords.length];
+          ch.forEach((f, idx) => playNote(f, 2.7, now + idx * 0.04, "sine", 0.09, 950));
+          // Gentle lo-fi kick pulse
+          const kick = audioCtx.createOscillator();
+          const kg = audioCtx.createGain();
+          kick.type = "sine";
+          kick.frequency.setValueAtTime(110, now);
+          kick.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+          kg.gain.setValueAtTime(0.18, now);
+          kg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          kick.connect(kg);
+          kg.connect(masterGain);
+          kick.start(now);
+          kick.stop(now + 0.25);
+          step++;
+        };
+        scheduleChord();
+        activeTimers.push(setInterval(scheduleChord, 2250));
+      } else if (trackId === "classical") {
+        // Gentle Baroque / Satie-inspired arpeggiated piano at ~64 BPM
+        const seq = [
+          261.63, 329.63, 392.00, 523.25, 392.00, 329.63,
+          220.00, 261.63, 329.63, 440.00, 329.63, 261.63,
+          174.61, 220.00, 261.63, 349.23, 261.63, 220.00,
+          196.00, 246.94, 293.66, 392.00, 293.66, 246.94
+        ];
+        let i = 0;
+        const tick = () => {
+          if (!isMusicPlaying) return;
+          const now = audioCtx.currentTime;
+          playNote(seq[i % seq.length], 1.4, now, "triangle", 0.12, 1300);
+          if (i % 6 === 0) playNote(seq[i % seq.length] / 2, 2.8, now, "sine", 0.09, 700);
+          i++;
+        };
+        tick();
+        activeTimers.push(setInterval(tick, 468));
+      } else if (trackId === "alpha" || trackId === "gamma") {
+        // Stereo Binaural Beats (10 Hz Alpha or 40 Hz Gamma) + warm drone
+        const diff = trackId === "alpha" ? 10 : 40;
+        const baseFreq = 200;
+        const merger = audioCtx.createChannelMerger(2);
+        const oscL = audioCtx.createOscillator();
+        const oscR = audioCtx.createOscillator();
+        const gL = audioCtx.createGain();
+        const gR = audioCtx.createGain();
+        oscL.type = "sine";
+        oscR.type = "sine";
+        oscL.frequency.value = baseFreq;
+        oscR.frequency.value = baseFreq + diff;
+        gL.gain.value = 0.14;
+        gR.gain.value = 0.14;
+        oscL.connect(gL);
+        oscR.connect(gR);
+        gL.connect(merger, 0, 0);
+        gR.connect(merger, 0, 1);
+        merger.connect(masterGain);
+        oscL.start();
+        oscR.start();
+        activeNodes.push(oscL, oscR, gL, gR, merger);
+
+        // Soft ambient noise bed
+        const src = audioCtx.createBufferSource();
+        src.buffer = createBrownNoiseBuffer(audioCtx, 4);
+        src.loop = true;
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = "lowpass";
+        filt.frequency.value = 320;
+        const ng = audioCtx.createGain();
+        ng.gain.value = 0.12;
+        src.connect(filt);
+        filt.connect(ng);
+        ng.connect(masterGain);
+        src.start();
+        activeNodes.push(src, filt, ng);
+      } else if (trackId === "rain") {
+        const src = audioCtx.createBufferSource();
+        src.buffer = createBrownNoiseBuffer(audioCtx, 5);
+        src.loop = true;
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = "lowpass";
+        filt.frequency.value = 780;
+        const ng = audioCtx.createGain();
+        ng.gain.value = 0.36;
+        src.connect(filt);
+        filt.connect(ng);
+        ng.connect(masterGain);
+        src.start();
+        activeNodes.push(src, filt, ng);
+      }
+    }
+
+    function renderMusicTracks() {
+      const list = document.getElementById("musicTrackList");
+      list.innerHTML = "";
+      STUDY_TRACKS.forEach(t => {
+        const btn = document.createElement("button");
+        btn.className = `music-track ${musicCfg.trackId === t.id ? "active" : ""}`;
+        btn.innerHTML = `
+          <div>
+            <div class="music-track-title">${escapeHtml(t.title)}</div>
+            <div class="music-track-meta">${escapeHtml(t.meta)}</div>
+          </div>
+          <span style="font-size:13px; color:var(--cyan);">${musicCfg.trackId === t.id && isMusicPlaying ? "❚❚" : "▶"}</span>
+        `;
+        btn.onclick = () => {
+          if (musicCfg.trackId === t.id && isMusicPlaying) {
+            stopMusicEngine();
+          } else {
+            musicCfg.trackId = t.id;
+            saveMusicCfg();
+            startTrackEngine(t.id);
+          }
+          renderMusicTracks();
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    function updateMusicUi() {
+      const fab = document.getElementById("musicFab");
+      const fabLabel = document.getElementById("musicFabLabel");
+      const toggleBtn = document.getElementById("btnMusicToggle");
+      const cur = STUDY_TRACKS.find(t => t.id === musicCfg.trackId) || STUDY_TRACKS[0];
+      fab.classList.toggle("playing", isMusicPlaying);
+      fabLabel.textContent = isMusicPlaying ? cur.title : "🎵 Música Estudo";
+      toggleBtn.textContent = isMusicPlaying ? "❚❚ Pausar" : "▶ Tocar";
+      renderMusicTracks();
+    }
+
+    document.getElementById("musicFab").onclick = () => {
+      document.getElementById("musicPanel").classList.remove("hidden");
+      document.getElementById("musicFab").classList.add("hidden");
+    };
+    document.getElementById("btnMusicClose").onclick = () => {
+      document.getElementById("musicPanel").classList.add("hidden");
+      document.getElementById("musicFab").classList.remove("hidden");
+    };
+    document.getElementById("btnMusicToggle").onclick = () => {
+      if (isMusicPlaying) {
+        stopMusicEngine();
+      } else {
+        startTrackEngine(musicCfg.trackId);
+      }
+    };
+    document.getElementById("btnMusicNext").onclick = () => {
+      const idx = STUDY_TRACKS.findIndex(t => t.id === musicCfg.trackId);
+      const next = STUDY_TRACKS[(idx + 1) % STUDY_TRACKS.length];
+      musicCfg.trackId = next.id;
+      saveMusicCfg();
+      if (isMusicPlaying) startTrackEngine(next.id);
+      else updateMusicUi();
+    };
+    const volSlider = document.getElementById("musicVolume");
+    volSlider.value = musicCfg.volume ?? 45;
+    volSlider.oninput = (e) => {
+      musicCfg.volume = Number(e.target.value);
+      saveMusicCfg();
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime((musicCfg.volume / 100) * 0.45, audioCtx.currentTime, 0.05);
+      }
+    };
+    updateMusicUi();
 
     // Init
     setView("home");
