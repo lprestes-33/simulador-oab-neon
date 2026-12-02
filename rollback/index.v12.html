@@ -1,0 +1,3401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070913" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="apple-mobile-web-app-title" content="OAB Questões" />
+  <title>OAB Questões</title>
+  <style>
+    :root {
+      --bg-0: #090d16;
+      --bg-1: #0f1524;
+      --bg-2: #161f33;
+      --bg-card: rgba(17, 24, 41, 0.94);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text-1: #e8edf5;
+      --text-2: #9aa9c4;
+      --text-3: #64748b;
+      --cyan: #38bdf8;
+      --magenta: #e879f9;
+      --violet: #818cf8;
+      --green: #34d399;
+      --red: #fb7185;
+      --amber: #fbbf24;
+      --shadow-cyan: 0 2px 12px rgba(56, 189, 248, 0.14);
+      --shadow-magenta: 0 2px 12px rgba(232, 121, 249, 0.14);
+      --radius: 14px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 15% 5%, rgba(56, 189, 248, 0.05), transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(129, 140, 248, 0.04), transparent 40%),
+        var(--bg-0);
+      color: var(--text-1);
+      font-family: var(--font);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(6, 8, 17, 0.86);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--magenta));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #05070f;
+      box-shadow: var(--shadow-cyan);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--text-1);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(139, 92, 246, 0.28));
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .btn-magenta {
+      background: linear-gradient(135deg, rgba(255, 43, 214, 0.22), rgba(139, 92, 246, 0.28));
+      border-color: var(--magenta);
+      color: #ffffff;
+      box-shadow: var(--shadow-magenta);
+    }
+
+    .btn-green {
+      background: rgba(0, 245, 155, 0.15);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .btn-danger {
+      background: rgba(255, 59, 107, 0.14);
+      border-color: rgba(255, 59, 107, 0.5);
+      color: #ff7c9d;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      min-height: 32px;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px 80px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Home / Library View */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      background: linear-gradient(90deg, var(--cyan), #ffffff, var(--magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .muted { color: var(--text-2); font-size: 13.5px; }
+
+    textarea.json-box {
+      width: 100%;
+      min-height: 165px;
+      background: #070b18;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: #c8f7ff;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea.json-box:focus {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .sim-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .sim-item {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s;
+    }
+
+    .sim-item:hover { border-color: var(--border-strong); }
+
+    .sim-item-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-1);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-2);
+    }
+
+    .pill-cyan { border-color: rgba(0, 240, 255, 0.45); color: var(--cyan); background: rgba(0, 240, 255, 0.08); }
+    .pill-green { border-color: rgba(0, 245, 155, 0.45); color: var(--green); background: rgba(0, 245, 155, 0.08); }
+    .pill-magenta { border-color: rgba(255, 43, 214, 0.45); color: #ff7ae5; background: rgba(255, 43, 214, 0.08); }
+    .pill-amber { border-color: rgba(255, 184, 0, 0.45); color: var(--amber); background: rgba(255, 184, 0, 0.08); }
+    .pill-red { border-color: rgba(255, 59, 107, 0.45); color: #ff7c9d; background: rgba(255, 59, 107, 0.08); }
+
+    /* Progress bar */
+    .progress-track {
+      height: 7px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--magenta));
+      box-shadow: var(--shadow-cyan);
+      transition: width 0.25s ease;
+    }
+
+    /* Quiz Layout */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .hud-box {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+
+    .hud-label {
+      font-size: 10.5px;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .hud-val {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .hud-val.cyan { color: var(--cyan); text-shadow: 0 0 12px rgba(0, 240, 255, 0.35); }
+    .hud-val.magenta { color: #ff6de2; text-shadow: 0 0 12px rgba(255, 43, 214, 0.35); }
+    .hud-val.green { color: var(--green); }
+
+    #questionCard {
+      --q-pad-scale: 1;
+      --q-font-scale: 1;
+      padding: calc(16px * var(--q-pad-scale));
+      border-top: 2px solid rgba(56, 189, 248, 0.42);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Neurolearning Deep Focus Mode (Zero Peripheral Distractions) */
+    body.focus-mode #viewQuiz .hud,
+    body.focus-mode #viewQuiz aside.card,
+    body.focus-mode #qMetaPills,
+    body.focus-mode #btnOpenSync,
+    body.focus-mode #btnExportBackup,
+    body.focus-mode #btnImportBackup {
+      display: none !important;
+    }
+    body.focus-mode #viewQuiz .quiz-grid {
+      grid-template-columns: 1fr;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    body.focus-mode .topbar {
+      background: rgba(9, 13, 22, 0.94);
+    }
+
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: calc(10px * var(--q-pad-scale));
+      padding-bottom: calc(9px * var(--q-pad-scale));
+      border-bottom: 1px solid var(--border);
+    }
+
+    .q-number {
+      font-size: clamp(14px, 0.3vw + 13px, 16px);
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .q-stem {
+      font-size: calc(clamp(15.5px, 0.55vw + 14px, 18px) * var(--q-font-scale));
+      line-height: 1.56;
+      color: var(--text-1);
+      white-space: pre-line;
+      max-width: 72ch;
+      letter-spacing: 0.01em;
+      margin-bottom: calc(12px * var(--q-pad-scale));
+    }
+
+    /* Options */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: calc(8px * var(--q-pad-scale));
+    }
+
+    .option-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .option-btn {
+      flex: 1;
+      text-align: left;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: calc(10px * var(--q-pad-scale)) calc(12px * var(--q-pad-scale));
+      display: flex;
+      align-items: flex-start;
+      gap: calc(10px * var(--q-pad-scale));
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-size: calc(clamp(14.5px, 0.4vw + 13.2px, 16.5px) * var(--q-font-scale));
+      line-height: 1.46;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.06);
+    }
+
+    .option-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .option-btn.selected {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .option-btn.selected .option-letter {
+      background: var(--cyan);
+      color: #05070f;
+      border-color: var(--cyan);
+    }
+
+    .option-btn.correct {
+      border-color: var(--green) !important;
+      background: rgba(0, 245, 155, 0.13) !important;
+      box-shadow: 0 0 16px rgba(0, 245, 155, 0.25);
+    }
+
+    .option-btn.correct .option-letter {
+      background: var(--green);
+      color: #04120c;
+      border-color: var(--green);
+    }
+
+    .option-btn.wrong {
+      border-color: var(--red) !important;
+      background: rgba(255, 59, 107, 0.13) !important;
+      box-shadow: 0 0 16px rgba(255, 59, 107, 0.22);
+    }
+
+    .option-btn.wrong .option-letter {
+      background: var(--red);
+      color: #ffffff;
+      border-color: var(--red);
+    }
+
+    .option-btn.eliminated {
+      opacity: 0.42;
+      text-decoration: line-through;
+    }
+
+    .elim-btn {
+      width: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-1);
+      color: var(--text-3);
+      cursor: pointer;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .elim-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+    /* Feedback Box */
+    .feedback-box {
+      margin-top: 10px;
+      border-radius: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      background: rgba(10, 15, 32, 0.95);
+      font-size: clamp(13.5px, 0.35vw + 12.5px, 15px);
+      line-height: 1.48;
+    }
+
+    .feedback-box.ok { border-color: rgba(0, 245, 155, 0.55); }
+    .feedback-box.err { border-color: rgba(255, 59, 107, 0.55); }
+
+    .feedback-title {
+      font-weight: 800;
+      font-size: 14.5px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feedback-law {
+      background: rgba(0, 240, 255, 0.08);
+      border-left: 3px solid var(--cyan);
+      padding: 7px 10px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      margin: 8px 0;
+      color: #d3faff;
+    }
+
+    .alt-comments {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    @media (min-width: 640px) {
+      .alt-comments {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 960px) {
+      #questionCard.has-feedback {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 16px;
+        align-items: start;
+      }
+      #questionCard.has-feedback .q-header,
+      #questionCard.has-feedback .q-footer {
+        grid-column: 1 / -1;
+      }
+      #questionCard.has-feedback .q-stem {
+        grid-column: 1;
+      }
+      #questionCard.has-feedback .options-list {
+        grid-column: 1;
+      }
+      #questionCard.has-feedback #qFeedback {
+        grid-column: 2;
+        grid-row: 2 / span 2;
+        margin-top: 0;
+      }
+      #questionCard.has-feedback .alt-comments {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .alt-comment {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .alt-comment.is-right {
+      border-color: rgba(0, 245, 155, 0.35);
+      background: rgba(0, 245, 155, 0.06);
+    }
+
+    /* Navigator Grid */
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .nav-dot {
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-1);
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .nav-dot.current {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+      color: var(--cyan);
+    }
+
+    .nav-dot.answered { background: rgba(139, 92, 246, 0.25); border-color: var(--violet); }
+    .nav-dot.right { background: rgba(0, 245, 155, 0.2); border-color: var(--green); color: var(--green); }
+    .nav-dot.wrong { background: rgba(255, 59, 107, 0.2); border-color: var(--red); color: #ff8aa8; }
+    .nav-dot.flagged::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    /* Footer nav bar on mobile */
+    .q-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    /* Results Table */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    table.report {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    table.report th, table.report td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    table.report th {
+      color: var(--cyan);
+      font-size: 11.5px;
+      text-transform: uppercase;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #101936;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-cyan);
+      z-index: 99;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    /* Responsive Android / Mobile */
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; }
+      .quiz-grid { grid-template-columns: 1fr; }
+      .hud { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+      .hud-box { padding: 5px 7px; }
+      .hud-label { font-size: 9px; }
+      .hud-val { font-size: 13px; }
+      .nav-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+
+    /* Sync Status & Modal */
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-3);
+      display: inline-block;
+    }
+    .sync-dot.synced { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .sync-dot.syncing { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: pulse 1s infinite; }
+    .sync-dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 12, 0.82);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      z-index: 100;
+      padding: 14px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 0 36px rgba(0, 240, 255, 0.18);
+    }
+    .field-input {
+      width: 100%;
+      background: #060914;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text-1);
+      outline: none;
+    }
+    .field-input:focus {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+    }
+
+    /* Encouragement / Incentive Banner on Correct Answer */
+    .incentive-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(0, 245, 155, 0.16), rgba(0, 240, 255, 0.10));
+      border: 1px solid rgba(0, 245, 155, 0.45);
+      box-shadow: 0 0 18px rgba(0, 245, 155, 0.14);
+      animation: incentivePop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .incentive-clap {
+      font-size: 28px;
+      line-height: 1;
+      display: inline-block;
+      animation: clapBounce 0.9s ease-in-out 2;
+      flex-shrink: 0;
+    }
+    .incentive-title {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--green);
+      letter-spacing: 0.2px;
+    }
+    .incentive-msg {
+      font-size: 13px;
+      color: var(--text-1);
+      margin-top: 2px;
+    }
+    @keyframes clapBounce {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.25) rotate(-10deg); }
+      50% { transform: scale(1.1) rotate(8deg); }
+      75% { transform: scale(1.22) rotate(-6deg); }
+    }
+    @keyframes incentivePop {
+      from { opacity: 0; transform: translateY(6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Floating Study Music Player */
+    .music-fab {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(12, 18, 38, 0.94);
+      border: 1px solid var(--cyan);
+      color: var(--text-1);
+      box-shadow: 0 4px 24px rgba(0, 240, 255, 0.22);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.78;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .music-fab:hover {
+      opacity: 1;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 28px rgba(56, 189, 248, 0.28);
+    }
+    .music-fab.playing {
+      border-color: var(--green);
+      box-shadow: 0 4px 24px rgba(0, 245, 155, 0.26);
+    }
+    .music-eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+    }
+    .music-eq span {
+      width: 3px;
+      background: var(--green);
+      border-radius: 2px;
+      height: 5px;
+      transition: height 0.2s;
+    }
+    .music-fab.playing .music-eq span:nth-child(1) { animation: eqBar 0.7s infinite ease-in-out; }
+    .music-fab.playing .music-eq span:nth-child(2) { animation: eqBar 0.55s infinite ease-in-out 0.15s; }
+    .music-fab.playing .music-eq span:nth-child(3) { animation: eqBar 0.8s infinite ease-in-out 0.3s; }
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+
+    .music-panel {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 96;
+      width: 330px;
+      max-width: calc(100vw - 28px);
+      background: rgba(11, 16, 34, 0.96);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(0, 240, 255, 0.16);
+      backdrop-filter: blur(14px);
+    }
+    .music-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .music-track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 230px;
+      overflow-y: auto;
+      margin: 8px 0 10px;
+      padding-right: 2px;
+    }
+    .music-track {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-1);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .music-track:hover {
+      border-color: rgba(0, 240, 255, 0.45);
+      background: rgba(0, 240, 255, 0.06);
+    }
+    .music-track.active {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+    }
+    .music-track-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+    .music-track-meta {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+    .music-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .music-sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .music-slider-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-2);
+    }
+    .music-vol {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    /* PWA Update Banner */
+    .update-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(15, 21, 36, 0.97);
+      border: 1px solid var(--green);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55), 0 0 20px rgba(52, 211, 153, 0.22);
+      backdrop-filter: blur(12px);
+      max-width: 94vw;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">OAB</div>
+        <div style="min-width:0">
+          <div class="brand-title" id="topTitle">Simulador OAB 48º EOU — Neon</div>
+          <div class="brand-sub" id="topSub">Progresso e cronômetros salvos automaticamente</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm hidden" id="btnHome">Biblioteca</button>
+        <button class="btn btn-sm hidden" id="btnFocusMode" title="Modo Foco Total: oculta cronômetros e distrações">🎯 Foco</button>
+        <button class="btn btn-sm hidden" id="btnToggleMode"></button>
+        <button class="btn btn-sm hidden" id="btnPause">Pausar</button>
+        <button class="btn btn-sm btn-primary hidden" id="btnInstallPwa">Instalar App</button>
+        <button class="btn btn-sm" id="btnOpenSync" title="Sincronização automática em nuvem entre Notebook e Android"><span class="sync-dot" id="syncDot"></span> <span id="syncLabel">Sync: Local</span></button>
+        <button class="btn btn-sm" id="btnExportBackup" title="Exportar progresso para continuar em outro aparelho">Exportar Backup</button>
+        <button class="btn btn-sm" id="btnImportBackup" title="Importar progresso de outro aparelho">Importar Backup</button>
+        <input type="file" id="fileImportBackup" accept=".json" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME / LIBRARY VIEW -->
+    <section id="viewHome">
+      <div class="hero">
+        <div class="card">
+          <h1>Novo Simulado a partir do NotebookLM</h1>
+          <p class="muted" style="margin-top:0">
+            Cole abaixo o <strong>texto estruturado</strong> (ou JSON) gerado pelo NotebookLM. Se o tema tiver muitas questões e vier em 2 ou mais lotes, use <strong>Mesclar Lote</strong> no mesmo simulado sem perder o progresso.
+          </p>
+          <textarea id="jsonInput" class="json-box" placeholder="Cole aqui a resposta em texto do NotebookLM (com === QUESTAO ===) ou JSON..."></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn btn-primary" id="btnLoadJson">Criar / Abrir Simulado</button>
+            <button class="btn btn-magenta" id="btnMergeJson" title="Adiciona questões de um lote de continuação ao simulado selecionado">Mesclar Lote em Simulado</button>
+            <button class="btn" id="btnPickJsonFile">Carregar arquivo .json</button>
+            <button class="btn" id="btnLoadDemo">Carregar Exemplo Demo</button>
+            <input type="file" id="fileJsonInput" accept=".json,.txt" class="hidden" />
+          </div>
+          <div id="mergeTargetWrap" class="hidden" style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span class="muted">Mesclar no simulado:</span>
+            <select id="mergeTargetSelect" style="background:var(--bg-1); border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:13px;"></select>
+            <button class="btn btn-sm btn-green" id="btnConfirmMerge">Confirmar Mesclagem</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 8px; font-size:16px; color:var(--cyan);">Fluxo Notebook + Android</h2>
+          <ol class="muted" style="padding-left:18px; margin:0; display:flex; flex-direction:column; gap:8px;">
+            <li>No <strong>NotebookLM</strong>, cole o prompt padrão com as aulas/tópicos do dia.</li>
+            <li>Copie o <strong>JSON</strong> gerado e cole aqui (tudo fica salvo no navegador via <code>localStorage</code>).</li>
+            <li>Escolha <strong>Modo Estudo</strong> (correção imediata) ou <strong>Modo Prova</strong> (correção ao final).</li>
+            <li>O <strong>cronômetro total</strong> e o <strong>tempo por questão</strong> são gravados segundo a segundo.</li>
+            <li>Vai continuar no <strong>Android</strong>? Clique em <strong>Exportar Backup</strong>, envie o arquivo (WhatsApp/Drive) e clique em <strong>Importar Backup</strong> no celular.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 style="margin:0; font-size:17px;">Meus Simulados Salvos</h2>
+          <span class="muted" id="libraryCount">0 simulados</span>
+        </div>
+        <div id="simList" class="sim-list"></div>
+      </div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="viewQuiz" class="hidden">
+      <div class="hud">
+        <div class="hud-box">
+          <div class="hud-label">Tempo Total da Prova</div>
+          <div class="hud-val cyan" id="hudTotalTime">00:00:00</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Tempo nesta Questão</div>
+          <div class="hud-val magenta" id="hudQuestionTime">00:00</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Progresso</div>
+          <div class="hud-val" id="hudProgress">0 / 0</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Aproveitamento</div>
+          <div class="hud-val green" id="hudScore">—</div>
+        </div>
+      </div>
+
+      <div class="progress-track" style="margin-bottom:14px;">
+        <div class="progress-fill" id="progressBar" style="width:0%"></div>
+      </div>
+
+      <div class="quiz-grid">
+        <!-- Main Question Card -->
+        <div class="card" id="questionCard">
+          <div class="q-header">
+            <div>
+              <div class="q-number" id="qNumber">Questão 1</div>
+              <div class="pill-row" id="qMetaPills" style="margin-top:6px;"></div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm btn-primary" id="btnReadQuestion" title="Ler enunciado e alternativas em voz alta">🔊 Ler Questão</button>
+              <button class="btn btn-sm" id="btnVoiceSettings" title="Configurar voz masculina/feminina e expressividade">🎙️ Voz</button>
+              <button class="btn btn-sm" id="btnFlag">Marcar revisão</button>
+              <button class="btn btn-sm btn-danger" id="btnDeleteQuestion" title="Excluir esta questão do simulado">🗑️ Excluir</button>
+            </div>
+          </div>
+
+          <div class="q-stem" id="qStem"></div>
+          <div class="options-list" id="qOptions"></div>
+          <div id="qFeedback" class="feedback-box hidden"></div>
+
+          <div class="q-footer">
+            <button class="btn" id="btnPrev">← Anterior</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary hidden" id="btnConfirmAnswer">Confirmar Resposta</button>
+              <button class="btn btn-magenta" id="btnFinishExam">Finalizar / Relatório</button>
+            </div>
+            <button class="btn btn-primary" id="btnNext">Próxima →</button>
+          </div>
+        </div>
+
+        <!-- Sidebar Navigator -->
+        <aside class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:14px;">Mapa de Questões</strong>
+            <span class="muted" id="navLegend" style="font-size:11.5px;">Toque para pular</span>
+          </div>
+          <div class="nav-grid" id="navGrid"></div>
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
+            <div class="pill-row">
+              <span class="pill pill-green">Acerto</span>
+              <span class="pill pill-red">Erro</span>
+              <span class="pill pill-amber">Marcada</span>
+            </div>
+            <button class="btn btn-sm btn-danger" id="btnResetSim">Reiniciar este Simulado</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- REPORT / SUMMARY VIEW -->
+    <section id="viewReport" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 style="margin:0; color:var(--cyan);" id="repTitle">Relatório de Desempenho</h2>
+            <div class="muted" id="repSub"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnBackToQuiz">Revisar Questões</button>
+            <button class="btn" id="btnReportHome">Voltar à Biblioteca</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="repStats"></div>
+
+        <h3 style="margin:18px 0 6px; font-size:15px;">Tempo e Resultado por Questão</h3>
+        <div style="overflow-x:auto;">
+          <table class="report">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Exame</th>
+                <th>Tópico</th>
+                <th>Sua Resp.</th>
+                <th>Gabarito</th>
+                <th>Status</th>
+                <th>Tempo</th>
+              </tr>
+            </thead>
+            <tbody id="repTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CLOUD SYNC MODAL -->
+  <div id="modalSync" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:17px; color:var(--cyan);">Sincronização Automática (Nuvem)</h2>
+        <button class="btn btn-sm" id="btnCloseSync">✕</button>
+      </div>
+      <p class="muted" style="margin-top:0; font-size:13px;">
+        Sincronize seus simulados, respostas e cronômetros automaticamente entre <strong>Notebook e Android</strong> usando um <strong>Gist privado</strong> na sua própria conta GitHub (100% gratuito e privado).
+      </p>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">
+            1. Token do GitHub (apenas permissão <code>gist</code>)
+          </label>
+          <input type="password" id="syncTokenInput" class="field-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+          <div style="margin-top:5px;">
+            <a href="https://github.com/settings/tokens/new?scopes=gist&description=Simulador+OAB+48+Sync" target="_blank" rel="noopener" style="color:var(--cyan); font-size:12px;">
+              → Gerar token rápido no GitHub (já marcado só com 'gist')
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">
+            2. ID do Gist (opcional — criado automaticamente no 1º aparelho)
+          </label>
+          <input type="text" id="syncGistInput" class="field-input" placeholder="Deixe vazio no 1º aparelho ou cole o código de pareamento abaixo" autocomplete="off" />
+        </div>
+
+        <div style="padding-top:6px; border-top:1px solid var(--border);">
+          <label style="font-size:12px; font-weight:700; color:var(--magenta); display:block; margin-bottom:4px;">
+            Pareamento rápido (2º aparelho / Android)
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="syncPairInput" class="field-input" style="flex:1;" placeholder="Cole o código de pareamento aqui..." autocomplete="off" />
+            <button class="btn btn-sm btn-magenta" id="btnApplyPair">Aplicar</button>
+          </div>
+        </div>
+
+        <div id="syncStatusBox" class="muted" style="font-size:12px; background:rgba(255,255,255,0.03); padding:8px 10px; border-radius:8px; border:1px solid var(--border);">
+          Status: apenas salvamento local no navegador.
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+          <button class="btn btn-primary" id="btnSaveAndSync">Conectar & Sincronizar Agora</button>
+          <button class="btn btn-green hidden" id="btnCopyPair">Copiar Código p/ Android</button>
+          <button class="btn btn-danger hidden" id="btnDisconnectSync">Desconectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOICE / TTS SETTINGS MODAL -->
+  <div id="modalVoice" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:17px; color:var(--cyan);">🎙️ Leitura por Voz (Natural & Expressiva)</h2>
+        <button class="btn btn-sm" id="btnCloseVoice">✕</button>
+      </div>
+      <p class="muted" style="margin-top:0; font-size:12.5px;">
+        Escolha entre voz feminina ou masculina e ajuste velocidade, tom e expressividade. A música de estudo baixa automaticamente durante a leitura.
+      </p>
+
+      <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px;">
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:6px;">
+            1. Preferência de Voz
+          </label>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" id="btnGenderFemale" style="flex:1;">👩 Voz Feminina</button>
+            <button class="btn btn-sm" id="btnGenderMale" style="flex:1;">👨 Voz Masculina</button>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">
+            2. Voz do Sistema (prioriza vozes Naturais / Neurais)
+          </label>
+          <select id="ttsVoiceSelect" class="field-input"></select>
+        </div>
+
+        <div class="music-slider-row" style="grid-template-columns: 110px 1fr 44px;">
+          <span>⚡ Velocidade</span>
+          <input type="range" id="ttsRate" class="music-vol" min="75" max="145" value="102" />
+          <span id="ttsRateVal" style="text-align:right;">1.02x</span>
+        </div>
+
+        <div class="music-slider-row" style="grid-template-columns: 110px 1fr 44px;">
+          <span>🎵 Tom / Altura</span>
+          <input type="range" id="ttsPitch" class="music-vol" min="75" max="125" value="100" />
+          <span id="ttsPitchVal" style="text-align:right;">1.00</span>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; font-weight:700; color:var(--text-2);">🎭 Expressividade (pausas e entonação)</span>
+          <button class="btn btn-sm btn-green" id="btnTtsExpressive">Expressiva</button>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:4px;">
+          <button class="btn btn-primary" id="btnTtsTest" style="flex:1;">▶ Testar Voz</button>
+          <button class="btn" id="btnTtsStopTest">⏹ Parar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING STUDY MUSIC PLAYER -->
+  <button id="musicFab" class="music-fab" title="Abrir player de música para estudo">
+    <span class="music-eq"><span></span><span></span><span></span></span>
+    <span id="musicFabLabel">🎵 Música Estudo</span>
+  </button>
+
+  <div id="musicPanel" class="music-panel hidden" role="dialog" aria-label="Player de Música para Estudo">
+    <div class="music-panel-header">
+      <div>
+        <div style="font-size:14px; font-weight:800; color:var(--cyan);">🎵 Som para Estudo</div>
+        <div style="font-size:11px; color:var(--text-2);">Áudio espacial sem letras (100% offline)</div>
+      </div>
+      <button class="btn btn-sm" id="btnMusicClose" title="Minimizar player">—</button>
+    </div>
+
+    <div class="music-track-list" id="musicTrackList"></div>
+
+    <div class="music-controls">
+      <button class="btn btn-sm" id="btnMusicPrev" title="Faixa anterior">⏮</button>
+      <button class="btn btn-sm btn-primary" id="btnMusicToggle" style="flex:1;">▶ Tocar</button>
+      <button class="btn btn-sm" id="btnMusicNext" title="Próxima faixa">⏭</button>
+      <button class="btn btn-sm" id="btnMusicMute" title="Silenciar / Ativar som">🔊</button>
+    </div>
+
+    <div class="music-sliders">
+      <div class="music-slider-row">
+        <span>🎵 Música</span>
+        <input type="range" id="musicVolume" class="music-vol" min="0" max="100" value="55" />
+        <span id="musicVolVal" style="text-align:right;">55%</span>
+      </div>
+      <div class="music-slider-row">
+        <span>🌧️ Chuva extra</span>
+        <input type="range" id="musicRainMix" class="music-vol" min="0" max="100" value="0" />
+        <span id="musicRainVal" style="text-align:right;">0%</span>
+      </div>
+      <div class="music-slider-row">
+        <span>🎛️ Tom/Brilho</span>
+        <input type="range" id="musicTone" class="music-vol" min="0" max="100" value="60" />
+        <span id="musicToneVal" style="text-align:right;">60%</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
+        <span style="font-size:11.5px; color:var(--text-2);">🔔 Som ao acertar questão</span>
+        <button class="btn btn-sm" id="btnToggleSfx">Ligado</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="updateBanner" class="update-banner hidden" role="status" aria-live="polite">
+    <span>🚀 <strong>Nova atualização disponível!</strong></span>
+    <button class="btn btn-sm btn-green" id="btnAppUpdateNow">Atualizar Agora</button>
+    <button class="btn btn-sm" id="btnAppUpdateLater">Depois</button>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const STORAGE_KEY = "oab48_neon_simulador_v1";
+
+    const DEMO_SIMULADO = {
+      simulado_id: "demo-const-etica-dia01",
+      titulo: "Demo — Dia 01: Constitucional e Ética",
+      disciplinas: ["Direito Constitucional", "Ética Profissional"],
+      topicos: ["Direitos Fundamentais", "Atividades da Advocacia"],
+      provas_cobertas: ["39º EOU", "40º EOU"],
+      questoes: [
+        {
+          id: "40EOU-Q01",
+          exame: "40º Exame de Ordem Unificado",
+          caderno: "Tipo 1 - Branca",
+          numero_original: 1,
+          disciplina: "Ética Profissional",
+          topico: "Atividades da Advocacia e Mandato Judicial",
+          anulada: false,
+          enunciado: "(Exemplo demonstrativo) João, advogado regularmente inscrito na OAB, foi procurado por cliente em situação de urgência para ajuizar medida judicial cujo prazo se encerraria no mesmo dia, sem tempo hábil para assinatura da procuração. À luz do Estatuto da Advocacia e da OAB (Lei nº 8.906/94), assinale a afirmativa correta.",
+          alternativas: {
+            A: "João está impedido de atuar sem procuração, sob pena de inexistência absoluta do ato processual.",
+            B: "João poderá atuar sem procuração, afirmando urgência, obrigando-se a apresentá-la no prazo de 15 dias, prorrogável por igual período.",
+            C: "João poderá atuar sem procuração pelo prazo improrrogável de 5 dias úteis, mediante caução.",
+            D: "João somente poderá atuar sem procuração se houver autorização expressa do Presidente da Seccional da OAB."
+          },
+          gabarito: "B",
+          fundamento_legal: "Art. 5º, § 1º, da Lei nº 8.906/1994 (Estatuto da OAB).",
+          comentario_geral: "Em caso de urgência, o advogado pode postular sem procuração, devendo juntá-la em 15 dias, prorrogáveis por igual período.",
+          comentarios_alternativas: {
+            A: "Incorreta. A lei expressamente autoriza a atuação em caso de urgência.",
+            B: "Correta. Reproduz exatamente o art. 5º, § 1º, do EOAB (15 dias, prorrogável por igual período).",
+            C: "Incorreta. O prazo é de 15 dias (prorrogável por igual período) e independe de caução.",
+            D: "Incorreta. Não há exigência de autorização da Seccional da OAB."
+          }
+        },
+        {
+          id: "39EOU-Q12",
+          exame: "39º Exame de Ordem Unificado",
+          caderno: "Tipo 1 - Branca",
+          numero_original: 12,
+          disciplina: "Direito Constitucional",
+          topico: "Direitos e Garantias Fundamentais",
+          anulada: false,
+          enunciado: "(Exemplo demonstrativo) Acerca da inviolabilidade domiciliar prevista no art. 5º, XI, da Constituição Federal de 1988, assinale a opção correta.",
+          alternativas: {
+            A: "A determinação judicial permite o ingresso na casa do indivíduo a qualquer hora do dia ou da noite.",
+            B: "Em caso de flagrante delito, o ingresso no domicílio exige prévia autorização judicial se ocorrer durante a noite.",
+            C: "Ninguém pode penetrar na casa sem consentimento do morador, salvo em caso de flagrante delito ou desastre, ou para prestar socorro, ou, durante o dia, por determinação judicial.",
+            D: "O conceito constitucional de casa restringe-se exclusivamente à residência familiar permanente."
+          },
+          gabarito: "C",
+          fundamento_legal: "Art. 5º, inciso XI, da Constituição Federal de 1988.",
+          comentario_geral: "A ordem judicial só autoriza o ingresso durante o dia; flagrante delito, desastre e socorro permitem a qualquer hora.",
+          comentarios_alternativas: {
+            A: "Incorreta. Por determinação judicial, o ingresso só é permitido durante o dia.",
+            B: "Incorreta. Flagrante delito dispensa ordem judicial mesmo durante a noite.",
+            C: "Correta. Literalidade do art. 5º, XI, da CF/88.",
+            D: "Incorreta. O STF adota conceito amplo de casa (inclui escritório, quarto de hotel ocupado, etc.)."
+          }
+        }
+      ]
+    };
+
+    // State
+    let store = loadStore();
+    let activeSimId = null;
+    let timerInterval = null;
+    let isPaused = false;
+    let lastTick = Date.now();
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object" && parsed.simulados) return parsed;
+        }
+      } catch (e) { console.error(e); }
+      return { simulados: {} };
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {
+        showToast("Erro ao salvar no navegador (limite de armazenamento). Exporte um backup!");
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function fmtHMS(sec) {
+      sec = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function fmtMS(sec) {
+      sec = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function parsePlainTextSimulado(raw) {
+      // Normalize NotebookLM markdown formatting (bold **, bullets *, headings ###, smart quotes)
+      const cleanedLines = (raw || "")
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .map(line => {
+          let l = line.trim();
+          // Strip leading markdown bullets/headings: "### ", "- ", "* ", "• "
+          l = l.replace(/^(?:#{1,6}\s+|[\-\*•]\s+)/, "");
+          // Strip surrounding bold/italic around labels like **EXAME:** or **A)** or **=== QUESTAO ===**
+          l = l.replace(/\*\*/g, "").replace(/__/g, "");
+          return l;
+        });
+
+      const text = cleanedLines.join("\n").trim();
+
+      let titulo = "Simulado OAB (NotebookLM)";
+      const headerMatch = text.match(/^\s*T[IÍ]TULO\s*:\s*(.+)$/im);
+      if (headerMatch) titulo = headerMatch[1].trim();
+
+      // Split by === QUESTAO === OR QUESTAO 1: OR fallback to splitting before each EXAME:
+      let blocks = text
+        .split(/(?:^|\n)\s*(?:={2,}\s*QUEST[AÃ]O\s*\d*\s*={2,}|QUEST[AÃ]O\s+\d+\s*(?:[:\-–—]|$))/i)
+        .filter(b => b.trim());
+
+      const looksLikeQuestion = (b) => /(?:^|\n)\s*(?:ENUNCIADO\s*:|A[\)\.\-]\s+)/i.test(b);
+      if (!blocks.some(looksLikeQuestion)) {
+        // Fallback: split right before every "EXAME:" line
+        blocks = text.split(/(?=(?:^|\n)\s*EXAME\s*:)/i).filter(b => b.trim());
+      }
+      if (blocks.length === 0) return null;
+
+      const labelBoundary = "(?:EXAME|CADERNO|N[UÚ]MERO|DISCIPLINA|T[OÓ]PICO|ANULADA|ENUNCIADO|A[\\)\\.\\-]|B[\\)\\.\\-]|C[\\)\\.\\-]|D[\\)\\.\\-]|GABARITO|FUNDAMENTO|COMENT[AÁ]RIO|COM_A|COM_B|COM_C|COM_D)";
+      const questoes = [];
+
+      blocks.forEach((blk) => {
+        if (!looksLikeQuestion(blk)) return;
+
+        const getField = (labelPattern) => {
+          const rx = new RegExp(`(?:^|\\n)\\s*${labelPattern}\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*${labelBoundary}\\s*(?::|\\s)|$)`, "i");
+          const m = blk.match(rx);
+          return m ? m[1].trim() : "";
+        };
+
+        const getAlt = (letter, nextPattern) => {
+          const rx = new RegExp(`(?:^|\\n)\\s*${letter}[\\)\\.\\-]\\s*([\\s\\S]*?)(?=\\n\\s*(?:${nextPattern})|$)`, "i");
+          const m = blk.match(rx);
+          return m ? m[1].trim() : "";
+        };
+
+        const exame = getField("EXAME");
+        const caderno = getField("CADERNO");
+        const numOrig = getField("N[UÚ]MERO");
+        const disciplina = getField("DISCIPLINA");
+        const topico = getField("T[OÓ]PICO");
+        const anuladaRaw = getField("ANULADA");
+        let enunciado = getField("ENUNCIADO");
+
+        const altA = getAlt("A", "B[\\)\\.\\-]\\s");
+        const altB = getAlt("B", "C[\\)\\.\\-]\\s");
+        const altC = getAlt("C", "D[\\)\\.\\-]\\s");
+        const altD = getAlt("D", "(?:GABARITO|FUNDAMENTO|COMENT[AÁ]RIO|COM_A)\\s*:");
+
+        // Fallback if enunciado had no explicit "ENUNCIADO:" label
+        if (!enunciado && altA) {
+          const beforeA = blk.split(/(?:^|\n)\s*A[\)\.\-]\s+/i)[0] || "";
+          enunciado = beforeA
+            .split("\n")
+            .filter(l => !/^\s*(?:EXAME|CADERNO|N[UÚ]MERO|DISCIPLINA|T[OÓ]PICO|ANULADA|T[IÍ]TULO)\s*:/i.test(l))
+            .join("\n")
+            .trim();
+        }
+
+        if (!enunciado && !altA) return;
+
+        const gabRaw = getField("GABARITO");
+        const gabMatch = gabRaw.match(/\b([A-D])\b/i) || gabRaw.match(/([A-D])/i);
+        const gabarito = gabMatch ? gabMatch[1].toUpperCase() : "";
+
+        const fundamento = getField("FUNDAMENTO");
+        const comentario = getField("COMENT[AÁ]RIO");
+        const comA = getField("COM_A");
+        const comB = getField("COM_B");
+        const comC = getField("COM_C");
+        const comD = getField("COM_D");
+
+        const slug = `${exame || "OAB"}-${numOrig || (questoes.length + 1)}`.replace(/[^a-zA-Z0-9]+/g, "-");
+        const qObj = {
+          id: `${slug}-${questoes.length + 1}`,
+          exame: exame || "Exame de Ordem OAB",
+          caderno: caderno || "",
+          numero_original: numOrig || (questoes.length + 1),
+          disciplina: disciplina || "",
+          topico: topico || "",
+          anulada: /sim|true|anulada/i.test(anuladaRaw),
+          enunciado: enunciado || "(Enunciado não identificado)",
+          alternativas: { A: altA, B: altB, C: altC, D: altD },
+          gabarito,
+          fundamento_legal: fundamento,
+          comentario_geral: comentario,
+          comentarios_alternativas: {}
+        };
+        if (comA) qObj.comentarios_alternativas.A = comA;
+        if (comB) qObj.comentarios_alternativas.B = comB;
+        if (comC) qObj.comentarios_alternativas.C = comC;
+        if (comD) qObj.comentarios_alternativas.D = comD;
+
+        questoes.push(qObj);
+      });
+
+      if (questoes.length === 0) return null;
+      const simId = "sim-" + titulo.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) + "-" + Date.now().toString().slice(-4);
+      return { simulado_id: simId, titulo, questoes };
+    }
+
+    function extractJsonPayload(raw) {
+      let txt = (raw || "").trim();
+      // 1. Try JSON first
+      try {
+        let jtxt = txt;
+        const fenceMatch = jtxt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        if (fenceMatch) jtxt = fenceMatch[1].trim();
+        const firstBrace = jtxt.indexOf("{");
+        const lastBrace = jtxt.lastIndexOf("}");
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          const data = JSON.parse(jtxt.slice(firstBrace, lastBrace + 1));
+          if (data && Array.isArray(data.questoes) && data.questoes.length > 0) {
+            if (!data.simulado_id) data.simulado_id = "sim-" + Date.now();
+            if (!data.titulo) data.titulo = "Simulado OAB (" + data.questoes.length + " questões)";
+            data.questoes.forEach((q, idx) => {
+              if (!q.id) q.id = `Q-${idx + 1}`;
+              if (q.gabarito) q.gabarito = String(q.gabarito).trim().toUpperCase();
+            });
+            return data;
+          }
+        }
+      } catch (e) { /* fallback to plain text */ }
+
+      // 2. Try Plain-Text NotebookLM format
+      const plain = parsePlainTextSimulado(txt);
+      if (plain) return plain;
+
+      throw new Error("Formato não reconhecido. Cole o texto gerado pelo NotebookLM (formato padrão com === QUESTAO ===) ou um JSON válido.");
+    }
+
+    function createSimRecord(data) {
+      return {
+        data,
+        progress: {
+          mode: "study", // "study" | "exam"
+          currentIndex: 0,
+          answers: {},       // qId -> "A"|"B"|"C"|"D"
+          confirmed: {},     // qId -> true (used in study mode)
+          eliminated: {},    // qId -> { A: true, ... }
+          flagged: {},       // qId -> true
+          totalSeconds: 0,
+          questionSeconds: {}, // qId -> seconds
+          finished: false,
+          updatedAt: new Date().toISOString()
+        }
+      };
+    }
+
+    // Views
+    function setView(view) {
+      if (typeof stopSpeech === "function") stopSpeech();
+      document.getElementById("viewHome").classList.toggle("hidden", view !== "home");
+      document.getElementById("viewQuiz").classList.toggle("hidden", view !== "quiz");
+      document.getElementById("viewReport").classList.toggle("hidden", view !== "report");
+
+      const inQuiz = view === "quiz";
+      document.getElementById("btnHome").classList.toggle("hidden", view === "home");
+      document.getElementById("btnFocusMode").classList.toggle("hidden", !inQuiz);
+      document.getElementById("btnToggleMode").classList.toggle("hidden", !inQuiz);
+      document.getElementById("btnPause").classList.toggle("hidden", !inQuiz);
+
+      if (inQuiz) {
+        startTimer();
+      } else {
+        stopTimer();
+      }
+      if (view === "home") {
+        document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente";
+        renderLibrary();
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      isPaused = false;
+      lastTick = Date.now();
+      updatePauseBtn();
+      timerInterval = setInterval(() => {
+        if (isPaused || !activeSimId) return;
+        const rec = store.simulados[activeSimId];
+        if (!rec || rec.progress.finished) return;
+        const now = Date.now();
+        const delta = Math.floor((now - lastTick) / 1000);
+        if (delta >= 1) {
+          lastTick += delta * 1000;
+          rec.progress.totalSeconds += delta;
+          const q = rec.data.questoes[rec.progress.currentIndex];
+          if (q) {
+            rec.progress.questionSeconds[q.id] = (rec.progress.questionSeconds[q.id] || 0) + delta;
+          }
+          rec.progress.updatedAt = new Date().toISOString();
+          saveStore();
+          updateHudTimers();
+        }
+      }, 500);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updatePauseBtn() {
+      const btn = document.getElementById("btnPause");
+      btn.textContent = isPaused ? "Retomar" : "Pausar";
+      btn.classList.toggle("btn-green", isPaused);
+    }
+
+    function updateHudTimers() {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      const q = rec.data.questoes[rec.progress.currentIndex];
+      document.getElementById("hudTotalTime").textContent = fmtHMS(rec.progress.totalSeconds);
+      document.getElementById("hudQuestionTime").textContent = fmtMS(q ? (rec.progress.questionSeconds[q.id] || 0) : 0);
+    }
+
+    function getStats(rec) {
+      const qs = rec.data.questoes;
+      let answered = 0, correct = 0, graded = 0;
+      qs.forEach(q => {
+        const ans = rec.progress.answers[q.id];
+        if (ans) answered++;
+        const isGraded = rec.progress.finished || (rec.progress.mode === "study" && rec.progress.confirmed[q.id]);
+        if (isGraded && ans) {
+          graded++;
+          if (q.anulada || ans === q.gabarito) correct++;
+        }
+      });
+      return { total: qs.length, answered, graded, correct };
+    }
+
+    function renderLibrary() {
+      const list = document.getElementById("simList");
+      const ids = Object.keys(store.simulados).sort((a, b) => {
+        return (store.simulados[b].progress.updatedAt || "").localeCompare(store.simulados[a].progress.updatedAt || "");
+      });
+      document.getElementById("libraryCount").textContent = `${ids.length} simulado(s)`;
+      list.innerHTML = "";
+
+      if (ids.length === 0) {
+        list.innerHTML = `<div class="muted">Nenhum simulado salvo ainda. Cole um JSON do NotebookLM acima ou clique em <strong>Carregar Exemplo Demo</strong>.</div>`;
+        return;
+      }
+
+      ids.forEach(id => {
+        const rec = store.simulados[id];
+        const st = getStats(rec);
+        const pct = st.total ? Math.round((st.answered / st.total) * 100) : 0;
+        const acc = st.graded ? Math.round((st.correct / st.graded) * 100) : null;
+
+        const el = document.createElement("div");
+        el.className = "sim-item";
+        el.innerHTML = `
+          <div class="sim-item-title">${escapeHtml(rec.data.titulo)}</div>
+          <div class="pill-row">
+            <span class="pill pill-cyan">${st.total} questões</span>
+            <span class="pill">${fmtHMS(rec.progress.totalSeconds)}</span>
+            <span class="pill ${rec.progress.mode === "study" ? "pill-magenta" : "pill-amber"}">${rec.progress.mode === "study" ? "Modo Estudo" : "Modo Prova"}</span>
+            ${acc !== null ? `<span class="pill pill-green">${acc}% acertos</span>` : ""}
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="muted" style="font-size:12px;">Respondidas: ${st.answered}/${st.total} (${pct}%)</div>
+          <div style="display:flex; gap:8px; margin-top:auto; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" data-open="${escapeHtml(id)}">Continuar</button>
+            <button class="btn btn-sm" data-report="${escapeHtml(id)}">Relatório</button>
+            <button class="btn btn-sm btn-danger" data-del="${escapeHtml(id)}">Remover</button>
+          </div>
+        `;
+        list.appendChild(el);
+      });
+
+      list.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openSim(b.dataset.open));
+      list.querySelectorAll("[data-report]").forEach(b => b.onclick = () => { activeSimId = b.dataset.report; renderReport(); setView("report"); });
+      list.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+        if (confirm("Remover este simulado da biblioteca local?")) {
+          delete store.simulados[b.dataset.del];
+          saveStore();
+          renderLibrary();
+        }
+      });
+    }
+
+    function openSim(id) {
+      activeSimId = id;
+      setView("quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      const qs = rec.data.questoes;
+      const idx = Math.max(0, Math.min(rec.progress.currentIndex, qs.length - 1));
+      rec.progress.currentIndex = idx;
+      const q = qs[idx];
+      const prog = rec.progress;
+      const st = getStats(rec);
+
+      document.getElementById("topTitle").textContent = rec.data.titulo;
+      document.getElementById("topSub").textContent = `${prog.mode === "study" ? "Modo Estudo (feedback imediato)" : "Modo Prova (feedback ao final)"}`;
+
+      const modeBtn = document.getElementById("btnToggleMode");
+      modeBtn.textContent = prog.mode === "study" ? "Modo: Estudo" : "Modo: Prova";
+
+      // HUD
+      updateHudTimers();
+      document.getElementById("hudProgress").textContent = `${st.answered} / ${st.total}`;
+      document.getElementById("hudScore").textContent = st.graded ? `${st.correct}/${st.graded} (${Math.round(st.correct / st.graded * 100)}%)` : "—";
+      document.getElementById("progressBar").style.width = `${st.total ? (st.answered / st.total * 100) : 0}%`;
+
+      // Question header
+      document.getElementById("qNumber").textContent = `Questão ${idx + 1} de ${st.total}`;
+      const pills = [];
+      if (q.exame) pills.push(`<span class="pill pill-cyan">${escapeHtml(q.exame)}</span>`);
+      if (q.numero_original) pills.push(`<span class="pill">Q.${escapeHtml(String(q.numero_original))}${q.caderno ? " · " + escapeHtml(q.caderno) : ""}</span>`);
+      if (q.disciplina) pills.push(`<span class="pill pill-magenta">${escapeHtml(q.disciplina)}</span>`);
+      if (q.topico) pills.push(`<span class="pill">${escapeHtml(q.topico)}</span>`);
+      if (q.anulada) pills.push(`<span class="pill pill-amber">ANULADA FGV</span>`);
+      document.getElementById("qMetaPills").innerHTML = pills.join("");
+
+      const flagBtn = document.getElementById("btnFlag");
+      const isFlagged = !!prog.flagged[q.id];
+      flagBtn.textContent = isFlagged ? "★ Marcada" : "☆ Marcar revisão";
+      flagBtn.classList.toggle("btn-magenta", isFlagged);
+
+      document.getElementById("qStem").textContent = q.enunciado || "";
+
+      const selected = prog.answers[q.id] || null;
+      const showFeedback = prog.finished || (prog.mode === "study" && !!prog.confirmed[q.id]);
+      const elimMap = prog.eliminated[q.id] || {};
+
+      // Options
+      const optsWrap = document.getElementById("qOptions");
+      optsWrap.innerHTML = "";
+      ["A", "B", "C", "D"].forEach(letter => {
+        if (!q.alternativas || q.alternativas[letter] === undefined) return;
+        const row = document.createElement("div");
+        row.className = "option-row";
+
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        if (selected === letter) btn.classList.add("selected");
+        if (elimMap[letter] && !showFeedback) btn.classList.add("eliminated");
+        if (showFeedback) {
+          btn.disabled = true;
+          if (letter === q.gabarito) btn.classList.add("correct");
+          else if (selected === letter && !q.anulada) btn.classList.add("wrong");
+        }
+
+        btn.innerHTML = `
+          <span class="option-letter">${letter}</span>
+          <span>${escapeHtml(q.alternativas[letter])}</span>
+        `;
+        btn.onclick = () => {
+          if (showFeedback) return;
+          prog.answers[q.id] = letter;
+          prog.updatedAt = new Date().toISOString();
+          saveStore();
+          renderQuestion();
+        };
+
+        const elim = document.createElement("button");
+        elim.className = "elim-btn";
+        elim.title = "Riscar / desriscar alternativa";
+        elim.textContent = "✕";
+        elim.disabled = showFeedback;
+        elim.onclick = () => {
+          prog.eliminated[q.id] = prog.eliminated[q.id] || {};
+          prog.eliminated[q.id][letter] = !prog.eliminated[q.id][letter];
+          saveStore();
+          renderQuestion();
+        };
+
+        row.appendChild(btn);
+        row.appendChild(elim);
+        optsWrap.appendChild(row);
+      });
+
+      // Confirm button in study mode
+      const btnConfirm = document.getElementById("btnConfirmAnswer");
+      const canConfirm = prog.mode === "study" && !showFeedback && !!selected;
+      btnConfirm.classList.toggle("hidden", !canConfirm);
+
+      // Feedback
+      const fb = document.getElementById("qFeedback");
+      const qCard = document.getElementById("questionCard");
+      if (qCard) qCard.classList.toggle("has-feedback", !!showFeedback);
+      if (showFeedback) {
+        const isHit = q.anulada || (selected === q.gabarito);
+        fb.className = `feedback-box ${isHit ? "ok" : "err"}`;
+        let html = "";
+        if (isHit && !q.anulada) {
+          const phrase = INCENTIVE_PHRASES[idx % INCENTIVE_PHRASES.length];
+          html += `
+            <div class="incentive-banner">
+              <span class="incentive-clap" aria-hidden="true">👏</span>
+              <div>
+                <div class="incentive-title">Parabéns!</div>
+                <div class="incentive-msg">${escapeHtml(phrase)}</div>
+              </div>
+            </div>
+          `;
+        }
+        html += `
+          <div class="feedback-title" style="color:${isHit ? "var(--green)" : "var(--red)"}; justify-content:space-between; flex-wrap:wrap;">
+            <span>${q.anulada ? "⚠ Questão Anulada pela FGV (pontuada)" : isHit ? "✔ Resposta Correta!" : `✘ Resposta Incorreta — Gabarito Oficial: ${escapeHtml(q.gabarito || "?")}`}</span>
+            <button class="btn btn-sm" id="btnReadFeedback" title="Ler comentário e fundamento legal em voz alta">🔊 Ler Comentário</button>
+          </div>
+        `;
+        if (q.comentario_geral) {
+          html += `<div style="font-size:14px; color:var(--text-1);">${escapeHtml(q.comentario_geral)}</div>`;
+        }
+        if (q.fundamento_legal) {
+          html += `<div class="feedback-law"><strong>Fundamento Legal / Jurisprudência:</strong> ${escapeHtml(q.fundamento_legal)}</div>`;
+        }
+        if (q.comentarios_alternativas && typeof q.comentarios_alternativas === "object") {
+          html += `<div class="alt-comments">`;
+          ["A", "B", "C", "D"].forEach(l => {
+            if (!q.comentarios_alternativas[l]) return;
+            const isRight = l === q.gabarito;
+            html += `<div class="alt-comment ${isRight ? "is-right" : ""}"><strong>(${l})</strong> ${escapeHtml(q.comentarios_alternativas[l])}</div>`;
+          });
+          html += `</div>`;
+        }
+        fb.innerHTML = html;
+        const btnReadFb = document.getElementById("btnReadFeedback");
+        if (btnReadFb) {
+          btnReadFb.onclick = () => toggleSpeakFeedback(q, idx, selected);
+          updateTtsButtonsUi();
+        }
+      } else {
+        fb.classList.add("hidden");
+      }
+
+      // Prev / Next
+      document.getElementById("btnPrev").disabled = idx === 0;
+      document.getElementById("btnNext").disabled = idx === qs.length - 1;
+
+      // Navigator Grid
+      const grid = document.getElementById("navGrid");
+      grid.innerHTML = "";
+      qs.forEach((item, i) => {
+        const dot = document.createElement("button");
+        dot.className = "nav-dot";
+        dot.textContent = i + 1;
+        if (i === idx) dot.classList.add("current");
+        if (prog.flagged[item.id]) dot.classList.add("flagged");
+        const ans = prog.answers[item.id];
+        const graded = prog.finished || (prog.mode === "study" && prog.confirmed[item.id]);
+        if (graded && ans) {
+          dot.classList.add((item.anulada || ans === item.gabarito) ? "right" : "wrong");
+        } else if (ans) {
+          dot.classList.add("answered");
+        }
+        dot.onclick = () => {
+          prog.currentIndex = i;
+          saveStore();
+          renderQuestion();
+        };
+        grid.appendChild(dot);
+      });
+
+      fitQuestionToViewport();
+    }
+
+    function fitQuestionToViewport() {
+      const card = document.getElementById("questionCard");
+      const viewQuiz = document.getElementById("viewQuiz");
+      if (!card || !viewQuiz || viewQuiz.classList.contains("hidden")) return;
+      window.scrollTo({ top: 0, behavior: "instant" });
+      let padScale = 1;
+      let fontScale = 1;
+      card.style.setProperty("--q-pad-scale", "1");
+      card.style.setProperty("--q-font-scale", "1");
+      const maxBottom = window.innerHeight - 10;
+      // 1. Compress spacing/padding first while keeping ideal font size
+      while (padScale > 0.58 && card.getBoundingClientRect().bottom > maxBottom) {
+        padScale = Math.round((padScale - 0.06) * 100) / 100;
+        card.style.setProperty("--q-pad-scale", String(padScale));
+      }
+      // 2. Gently adjust font size only if still needed, never below 0.90 (readable floor)
+      while (fontScale > 0.90 && card.getBoundingClientRect().bottom > maxBottom) {
+        fontScale = Math.round((fontScale - 0.02) * 100) / 100;
+        card.style.setProperty("--q-font-scale", String(fontScale));
+      }
+    }
+    window.addEventListener("resize", () => requestAnimationFrame(fitQuestionToViewport));
+
+    function renderReport() {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      rec.progress.finished = true;
+      saveStore();
+
+      const qs = rec.data.questoes;
+      const st = getStats(rec);
+      const pct = st.total ? Math.round((st.correct / st.total) * 100) : 0;
+      const avgSec = st.total ? Math.round(rec.progress.totalSeconds / st.total) : 0;
+
+      document.getElementById("repTitle").textContent = `Relatório — ${rec.data.titulo}`;
+      document.getElementById("repSub").textContent = `Tempo total: ${fmtHMS(rec.progress.totalSeconds)} | Média por questão: ${fmtMS(avgSec)}`;
+
+      document.getElementById("repStats").innerHTML = `
+        <div class="hud-box"><div class="hud-label">Acertos</div><div class="hud-val green">${st.correct} / ${st.total}</div></div>
+        <div class="hud-box"><div class="hud-label">Aproveitamento</div><div class="hud-val cyan">${pct}%</div></div>
+        <div class="hud-box"><div class="hud-label">Tempo Total</div><div class="hud-val magenta">${fmtHMS(rec.progress.totalSeconds)}</div></div>
+        <div class="hud-box"><div class="hud-label">Média / Questão</div><div class="hud-val">${fmtMS(avgSec)}</div></div>
+      `;
+
+      const tbody = document.getElementById("repTableBody");
+      tbody.innerHTML = "";
+      qs.forEach((q, i) => {
+        const ans = rec.progress.answers[q.id] || "—";
+        const ok = q.anulada || (ans === q.gabarito);
+        const sec = rec.progress.questionSeconds[q.id] || 0;
+        const tr = document.createElement("tr");
+        tr.style.cursor = "pointer";
+        tr.innerHTML = `
+          <td><strong>${i + 1}</strong></td>
+          <td>${escapeHtml(q.exame || "—")} ${q.numero_original ? "(Q." + q.numero_original + ")" : ""}</td>
+          <td>${escapeHtml(q.topico || q.disciplina || "—")}</td>
+          <td>${escapeHtml(ans)}</td>
+          <td><strong>${escapeHtml(q.gabarito || "—")}</strong></td>
+          <td style="color:${ans === "—" ? "var(--text-3)" : ok ? "var(--green)" : "var(--red)"}; font-weight:700;">
+            ${ans === "—" ? "Em branco" : q.anulada ? "Anulada" : ok ? "Acerto" : "Erro"}
+          </td>
+          <td>${fmtMS(sec)}</td>
+        `;
+        tr.onclick = () => {
+          rec.progress.currentIndex = i;
+          saveStore();
+          setView("quiz");
+          renderQuestion();
+        };
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Event Bindings
+    document.getElementById("btnLoadDemo").onclick = () => {
+      document.getElementById("jsonInput").value = JSON.stringify(DEMO_SIMULADO, null, 2);
+      showToast("Exemplo carregado! Clique em 'Criar / Abrir Simulado'.");
+    };
+
+    document.getElementById("btnPickJsonFile").onclick = () => document.getElementById("fileJsonInput").click();
+    document.getElementById("fileJsonInput").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        document.getElementById("jsonInput").value = r.result;
+        showToast(`Arquivo '${f.name}' carregado na caixa.`);
+      };
+      r.readAsText(f, "utf-8");
+      e.target.value = "";
+    };
+
+    document.getElementById("btnLoadJson").onclick = () => {
+      try {
+        const data = extractJsonPayload(document.getElementById("jsonInput").value);
+        if (store.simulados[data.simulado_id]) {
+          if (!confirm("Já existe um simulado com este ID. Deseja abrir o existente mantendo seu progresso? (Cancelar substitui)")) {
+            store.simulados[data.simulado_id] = createSimRecord(data);
+            saveStore();
+          }
+        } else {
+          store.simulados[data.simulado_id] = createSimRecord(data);
+          saveStore();
+        }
+        document.getElementById("jsonInput").value = "";
+        openSim(data.simulado_id);
+        showToast(`Simulado aberto (${data.questoes.length} questões).`);
+      } catch (err) {
+        alert("Não foi possível ler o simulado:\n" + err.message);
+      }
+    };
+
+    document.getElementById("btnMergeJson").onclick = () => {
+      const ids = Object.keys(store.simulados);
+      if (ids.length === 0) {
+        showToast("Crie primeiro um simulado antes de mesclar lotes.");
+        return;
+      }
+      const sel = document.getElementById("mergeTargetSelect");
+      sel.innerHTML = ids.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(store.simulados[id].data.titulo)}</option>`).join("");
+      document.getElementById("mergeTargetWrap").classList.remove("hidden");
+    };
+
+    document.getElementById("btnConfirmMerge").onclick = () => {
+      try {
+        const targetId = document.getElementById("mergeTargetSelect").value;
+        const rec = store.simulados[targetId];
+        const incoming = extractJsonPayload(document.getElementById("jsonInput").value);
+        const existingIds = new Set(rec.data.questoes.map(q => q.id));
+        let added = 0;
+        incoming.questoes.forEach(q => {
+          if (!existingIds.has(q.id)) {
+            rec.data.questoes.push(q);
+            existingIds.add(q.id);
+            added++;
+          }
+        });
+        rec.progress.finished = false;
+        saveStore();
+        document.getElementById("mergeTargetWrap").classList.add("hidden");
+        document.getElementById("jsonInput").value = "";
+        renderLibrary();
+        showToast(`${added} novas questões mescladas com sucesso!`);
+      } catch (err) {
+        alert("Erro ao mesclar lote:\n" + err.message);
+      }
+    };
+
+    document.getElementById("btnHome").onclick = () => setView("home");
+    document.getElementById("btnReportHome").onclick = () => setView("home");
+    document.getElementById("btnBackToQuiz").onclick = () => { setView("quiz"); renderQuestion(); };
+
+    document.getElementById("btnToggleMode").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      rec.progress.mode = rec.progress.mode === "study" ? "exam" : "study";
+      saveStore();
+      renderQuestion();
+      showToast(rec.progress.mode === "study" ? "Modo Estudo ativado (feedback imediato)" : "Modo Prova ativado (feedback ao final)");
+    };
+
+    document.getElementById("btnPause").onclick = () => {
+      isPaused = !isPaused;
+      if (!isPaused) lastTick = Date.now();
+      updatePauseBtn();
+      showToast(isPaused ? "Cronômetro pausado." : "Cronômetro retomado.");
+    };
+
+    document.getElementById("btnFlag").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      const q = rec.data.questoes[rec.progress.currentIndex];
+      rec.progress.flagged[q.id] = !rec.progress.flagged[q.id];
+      saveStore();
+      renderQuestion();
+    };
+
+    const INCENTIVE_PHRASES = [
+      "Excelente! Cada acerto deixa você mais perto da OAB!",
+      "Mandou muito bem! Continue nesse ritmo!",
+      "Acertou em cheio! Conhecimento consolidado!",
+      "Show! Mais um passo firme rumo à aprovação!",
+      "Brilhante! Sua dedicação está fazendo a diferença!",
+      "Isso aí! Foco total e confiança lá em cima!",
+      "Perfeito! Raciocínio jurídico afiado!",
+      "Sensacional! Você domina esse ponto!"
+    ];
+
+    function playSuccessChime() {
+      if (typeof musicCfg !== "undefined" && musicCfg.sfxEnabled === false) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.3);
+        });
+        setTimeout(() => ctx.close().catch(() => {}), 800);
+      } catch {}
+    }
+
+    document.getElementById("btnConfirmAnswer").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      const q = rec.data.questoes[rec.progress.currentIndex];
+      if (!rec.progress.answers[q.id]) return;
+      rec.progress.confirmed[q.id] = true;
+      saveStore();
+      renderQuestion();
+      const isHit = q.anulada || (rec.progress.answers[q.id] === q.gabarito);
+      if (isHit && !q.anulada) {
+        playSuccessChime();
+        showToast("👏 Parabéns! Resposta correta!");
+      }
+      const fbEl = document.getElementById("qFeedback");
+      if (fbEl && fbEl.getBoundingClientRect().bottom > window.innerHeight) {
+        fbEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    };
+
+    document.getElementById("btnDeleteQuestion").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      const qs = rec.data.questoes;
+      const idx = rec.progress.currentIndex;
+      const q = qs[idx];
+      if (!q) return;
+      if (!confirm(`Excluir a Questão ${idx + 1} deste simulado? Esta ação não pode ser desfeita.`)) return;
+
+      qs.splice(idx, 1);
+      delete rec.progress.answers[q.id];
+      delete rec.progress.confirmed[q.id];
+      delete rec.progress.flagged[q.id];
+      delete rec.progress.eliminated[q.id];
+      delete rec.progress.questionSeconds[q.id];
+      rec.progress.updatedAt = new Date().toISOString();
+
+      if (qs.length === 0) {
+        delete store.simulados[activeSimId];
+        activeSimId = null;
+        saveStore();
+        setView("home");
+        showToast("Última questão excluída. Simulado removido.");
+        return;
+      }
+
+      if (rec.progress.currentIndex >= qs.length) {
+        rec.progress.currentIndex = qs.length - 1;
+      }
+      saveStore();
+      renderQuestion();
+      showToast("Questão excluída do simulado.");
+    };
+
+    document.getElementById("btnPrev").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (rec.progress.currentIndex > 0) {
+        rec.progress.currentIndex--;
+        saveStore();
+        renderQuestion();
+      }
+    };
+
+    document.getElementById("btnNext").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (rec.progress.currentIndex < rec.data.questoes.length - 1) {
+        rec.progress.currentIndex++;
+        saveStore();
+        renderQuestion();
+      }
+    };
+
+    document.getElementById("btnFinishExam").onclick = () => {
+      renderReport();
+      setView("report");
+    };
+
+    document.getElementById("btnResetSim").onclick = () => {
+      const rec = store.simulados[activeSimId];
+      if (!confirm("Zerar todas as respostas e cronômetros deste simulado?")) return;
+      const mode = rec.progress.mode;
+      rec.progress = createSimRecord(rec.data).progress;
+      rec.progress.mode = mode;
+      saveStore();
+      renderQuestion();
+      showToast("Simulado reiniciado.");
+    };
+
+    // Export / Import full backup (Notebook <-> Android)
+    document.getElementById("btnExportBackup").onclick = () => {
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `oab48-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup exportado! Envie o arquivo para o outro aparelho.");
+    };
+
+    document.getElementById("btnImportBackup").onclick = () => document.getElementById("fileImportBackup").click();
+    document.getElementById("fileImportBackup").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const imported = JSON.parse(r.result);
+          if (!imported || !imported.simulados) throw new Error("Arquivo de backup inválido.");
+          Object.assign(store.simulados, imported.simulados);
+          saveStore();
+          renderLibrary();
+          showToast("Backup importado e mesclado com sucesso!");
+        } catch (err) {
+          alert("Erro ao importar backup:\n" + err.message);
+        }
+      };
+      r.readAsText(f, "utf-8");
+      e.target.value = "";
+    };
+
+
+    // =========================================================================
+    // PWA INSTALL & SERVICE WORKER (WITH USER UPDATE PROMPT)
+    // =========================================================================
+    let deferredInstallPrompt = null;
+    let waitingSw = null;
+    let isRefreshingForUpdate = false;
+
+    function promptSwUpdate(worker) {
+      if (!worker) return;
+      waitingSw = worker;
+      document.getElementById("updateBanner").classList.remove("hidden");
+    }
+
+    document.getElementById("btnAppUpdateNow").onclick = () => {
+      if (waitingSw) {
+        waitingSw.postMessage({ type: "SKIP_WAITING" });
+      } else {
+        window.location.reload();
+      }
+    };
+    document.getElementById("btnAppUpdateLater").onclick = () => {
+      document.getElementById("updateBanner").classList.add("hidden");
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (isRefreshingForUpdate) return;
+        isRefreshingForUpdate = true;
+        window.location.reload();
+      });
+
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            promptSwUpdate(reg.waiting);
+          }
+          reg.addEventListener("updatefound", () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener("statechange", () => {
+              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                promptSwUpdate(newWorker);
+              }
+            });
+          });
+
+          const checkForUpdates = () => reg.update().catch(() => {});
+          checkForUpdates();
+          window.addEventListener("online", checkForUpdates);
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") checkForUpdates();
+          });
+          setInterval(checkForUpdates, 15 * 60 * 1000);
+        }).catch(() => {});
+      });
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("btnInstallPwa").classList.remove("hidden");
+    });
+    document.getElementById("btnInstallPwa").onclick = async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById("btnInstallPwa").classList.add("hidden");
+    };
+
+    // =========================================================================
+    // AUTOMATIC CROSS-DEVICE CLOUD SYNC (PRIVATE GITHUB GIST)
+    // =========================================================================
+    const SYNC_CFG_KEY = "oab48_neon_sync_cfg_v1";
+    const GIST_FILENAME = "oab48-simulador-sync.json";
+    let syncCfg = loadSyncCfg();
+    let syncPushTimer = null;
+    let isSyncingNow = false;
+
+    function loadSyncCfg() {
+      try {
+        const raw = localStorage.getItem(SYNC_CFG_KEY);
+        return raw ? JSON.parse(raw) : { token: "", gistId: "", lastSync: "" };
+      } catch { return { token: "", gistId: "", lastSync: "" }; }
+    }
+
+    function saveSyncCfg() {
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg));
+      updateSyncUi();
+    }
+
+    function setSyncState(state, label) {
+      const dot = document.getElementById("syncDot");
+      const lbl = document.getElementById("syncLabel");
+      dot.className = "sync-dot" + (state ? " " + state : "");
+      lbl.textContent = label;
+    }
+
+    function updateSyncUi() {
+      const connected = !!(syncCfg.token && syncCfg.gistId);
+      document.getElementById("syncTokenInput").value = syncCfg.token || "";
+      document.getElementById("syncGistInput").value = syncCfg.gistId || "";
+      document.getElementById("btnCopyPair").classList.toggle("hidden", !connected);
+      document.getElementById("btnDisconnectSync").classList.toggle("hidden", !syncCfg.token);
+      const box = document.getElementById("syncStatusBox");
+      if (connected) {
+        setSyncState("synced", "Sync: Ativo");
+        box.textContent = `Conectado ao Gist privado (${syncCfg.gistId.slice(0, 8)}...). Última sincronização: ${syncCfg.lastSync ? new Date(syncCfg.lastSync).toLocaleString("pt-BR") : "agora"}.`;
+      } else if (syncCfg.token) {
+        setSyncState("syncing", "Sync: Pendente");
+        box.textContent = "Token informado. Clique em 'Conectar & Sincronizar Agora' para vincular.";
+      } else {
+        setSyncState("", "Sync: Local");
+        box.textContent = "Status: apenas salvamento local no navegador.";
+      }
+    }
+
+    function mergeStores(localStore, remoteStore) {
+      const merged = { simulados: {} };
+      const allIds = new Set([
+        ...Object.keys(localStore?.simulados || {}),
+        ...Object.keys(remoteStore?.simulados || {})
+      ]);
+      allIds.forEach(id => {
+        const loc = localStore?.simulados?.[id];
+        const rem = remoteStore?.simulados?.[id];
+        if (loc && !rem) { merged.simulados[id] = loc; return; }
+        if (rem && !loc) { merged.simulados[id] = rem; return; }
+        const locTime = Date.parse(loc.progress?.updatedAt || 0) || 0;
+        const remTime = Date.parse(rem.progress?.updatedAt || 0) || 0;
+        // Prefer whichever has more recent updatedAt; merge question banks if sizes differ
+        const winner = remTime > locTime ? rem : loc;
+        const loser = remTime > locTime ? loc : rem;
+        const existingQ = new Set((winner.data?.questoes || []).map(q => q.id));
+        const extraQ = (loser.data?.questoes || []).filter(q => !existingQ.has(q.id));
+        if (extraQ.length > 0) {
+          winner.data.questoes = [...winner.data.questoes, ...extraQ];
+        }
+        merged.simulados[id] = winner;
+      });
+      return merged;
+    }
+
+    async function ghFetch(url, method = "GET", body = null) {
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Authorization": `Bearer ${syncCfg.token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`GitHub API ${res.status}: ${txt.slice(0, 140)}`);
+      }
+      return res.json();
+    }
+
+    async function findOrCreateGist() {
+      if (syncCfg.gistId) return syncCfg.gistId;
+      // Search user's existing gists for our sync file first (auto-pairs 2nd device!)
+      const gists = await ghFetch("https://api.github.com/gists?per_page=30");
+      const found = gists.find(g => g.files && g.files[GIST_FILENAME]);
+      if (found) {
+        syncCfg.gistId = found.id;
+        saveSyncCfg();
+        return found.id;
+      }
+      // Otherwise create a brand-new private Gist
+      const created = await ghFetch("https://api.github.com/gists", "POST", {
+        description: "Simulador OAB 48 Neon - Sincronização Automática de Progresso",
+        public: false,
+        files: {
+          [GIST_FILENAME]: { content: JSON.stringify(store, null, 2) }
+        }
+      });
+      syncCfg.gistId = created.id;
+      saveSyncCfg();
+      return created.id;
+    }
+
+    async function syncNow(silent = false) {
+      if (!syncCfg.token || !navigator.onLine || isSyncingNow) return;
+      isSyncingNow = true;
+      setSyncState("syncing", "Sincronizando...");
+      try {
+        const gistId = await findOrCreateGist();
+        const gist = await ghFetch(`https://api.github.com/gists/${gistId}`);
+        const fileObj = gist.files?.[GIST_FILENAME];
+        let remoteStore = { simulados: {} };
+        if (fileObj && fileObj.content) {
+          try { remoteStore = JSON.parse(fileObj.content); } catch {}
+        }
+        const merged = mergeStores(store, remoteStore);
+        store = merged;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+
+        // Push merged state back to Gist
+        await ghFetch(`https://api.github.com/gists/${gistId}`, "PATCH", {
+          files: {
+            [GIST_FILENAME]: { content: JSON.stringify(store, null, 2) }
+          }
+        });
+        syncCfg.lastSync = new Date().toISOString();
+        saveSyncCfg();
+        if (!silent) showToast("Sincronizado na nuvem com sucesso!");
+        // Refresh current view silently
+        if (!document.getElementById("viewHome").classList.contains("hidden")) renderLibrary();
+        else if (!document.getElementById("viewQuiz").classList.contains("hidden") && activeSimId && store.simulados[activeSimId]) renderQuestion();
+      } catch (err) {
+        console.error(err);
+        setSyncState("error", "Sync: Erro");
+        if (!silent) alert("Erro na sincronização:\n" + err.message);
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    function scheduleAutoSync() {
+      if (!syncCfg.token || !syncCfg.gistId || !navigator.onLine) return;
+      clearTimeout(syncPushTimer);
+      syncPushTimer = setTimeout(() => { syncNow(true); }, 4000);
+    }
+
+    // Wrap saveStore to automatically trigger debounced cloud sync
+    const _origSaveStore = saveStore;
+    saveStore = function() {
+      _origSaveStore();
+      scheduleAutoSync();
+    };
+
+    // Sync modal bindings
+    document.getElementById("btnOpenSync").onclick = () => {
+      updateSyncUi();
+      document.getElementById("modalSync").classList.remove("hidden");
+    };
+    document.getElementById("btnCloseSync").onclick = () => {
+      document.getElementById("modalSync").classList.add("hidden");
+    };
+    document.getElementById("btnSaveAndSync").onclick = async () => {
+      const tk = document.getElementById("syncTokenInput").value.trim();
+      const gid = document.getElementById("syncGistInput").value.trim();
+      if (!tk) { alert("Informe o Token do GitHub."); return; }
+      syncCfg.token = tk;
+      syncCfg.gistId = gid;
+      saveSyncCfg();
+      await syncNow(false);
+    };
+    document.getElementById("btnCopyPair").onclick = async () => {
+      const code = btoa(JSON.stringify({ t: syncCfg.token, g: syncCfg.gistId }));
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast("Código de pareamento copiado! Cole no Android em Sync → Pareamento.");
+      } catch {
+        prompt("Copie este código e cole no Android:", code);
+      }
+    };
+    document.getElementById("btnApplyPair").onclick = async () => {
+      try {
+        const raw = document.getElementById("syncPairInput").value.trim();
+        const obj = JSON.parse(atob(raw));
+        if (!obj.t || !obj.g) throw new Error("Código inválido.");
+        syncCfg.token = obj.t;
+        syncCfg.gistId = obj.g;
+        document.getElementById("syncPairInput").value = "";
+        saveSyncCfg();
+        await syncNow(false);
+      } catch (e) {
+        alert("Código de pareamento inválido.");
+      }
+    };
+    document.getElementById("btnDisconnectSync").onclick = () => {
+      if (!confirm("Desconectar sincronização em nuvem neste aparelho? Seus dados locais serão mantidos.")) return;
+      syncCfg = { token: "", gistId: "", lastSync: "" };
+      saveSyncCfg();
+      showToast("Sincronização desconectada.");
+    };
+
+    window.addEventListener("online", () => syncNow(true));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncNow(true);
+    });
+
+    updateSyncUi();
+    if (syncCfg.token && syncCfg.gistId) syncNow(true);
+
+    // =========================================================================
+    // FLOATING STUDY MUSIC PLAYER (SPATIAL WEB AUDIO ENGINE - 100% OFFLINE)
+    // =========================================================================
+    const MUSIC_CFG_KEY = "oab48_music_cfg_v2";
+    const STUDY_TRACKS = [
+      { id: "lofi", title: "Lo-Fi Chill Study", meta: "80 BPM • Rhodes, beat suave e vinil", type: "lofi" },
+      { id: "classical", title: "Piano Minimalista", meta: "64 BPM • Satie/Clássico com reverb", type: "classical" },
+      { id: "alpha", title: "Pad + Ondas Alfa (10 Hz)", meta: "Binaural • Foco relaxado e flow", type: "alpha" },
+      { id: "gamma", title: "Foco + Ondas Gama (40 Hz)", meta: "Binaural • Memória e atenção OAB", type: "gamma" },
+      { id: "rain", title: "Chuva na Janela", meta: "Dupla camada • Leitura profunda", type: "rain" },
+      { id: "zen", title: "Tigelas Tibetanas (432 Hz)", meta: "Harmônicos • Calma e clareza", type: "zen" }
+    ];
+
+    let musicCfg = (() => {
+      const def = { trackId: "lofi", volume: 55, muted: false, rainMix: 0, tone: 60, sfxEnabled: true };
+      try {
+        const raw = localStorage.getItem(MUSIC_CFG_KEY);
+        return raw ? Object.assign({}, def, JSON.parse(raw)) : def;
+      } catch {
+        return def;
+      }
+    })();
+
+    let audioCtx = null;
+    let masterGain = null;
+    let trackGain = null;
+    let rainExtraGain = null;
+    let toneFilter = null;
+    let reverbIn = null;
+    let rainExtraStarted = false;
+    let activeNodes = [];
+    let activeTimers = [];
+    let isMusicPlaying = false;
+
+    function saveMusicCfg() {
+      try { localStorage.setItem(MUSIC_CFG_KEY, JSON.stringify(musicCfg)); } catch {}
+    }
+
+    function applyAudioParams() {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const vol = musicCfg.muted ? 0 : Math.max(0, Math.min(1, (musicCfg.volume ?? 55) / 100));
+      const duck = (typeof isSpeechDucking !== "undefined" && isSpeechDucking) ? 0.30 : 1;
+      masterGain.gain.setTargetAtTime(vol * 0.65 * duck, now, 0.08);
+      if (rainExtraGain) {
+        const rm = Math.max(0, Math.min(1, (musicCfg.rainMix ?? 0) / 100));
+        rainExtraGain.gain.setTargetAtTime(rm * 0.42, now, 0.08);
+      }
+      if (toneFilter) {
+        const t = Math.max(0, Math.min(100, musicCfg.tone ?? 60)) / 100;
+        const freq = 700 * Math.pow(8, t); // 700 Hz .. 5600 Hz
+        toneFilter.frequency.setTargetAtTime(freq, now, 0.08);
+      }
+    }
+
+    function stopMusicEngine() {
+      activeTimers.forEach(id => clearInterval(id));
+      activeTimers = [];
+      activeNodes.forEach(n => {
+        try { if (typeof n.stop === "function") n.stop(); } catch {}
+        try { if (typeof n.disconnect === "function") n.disconnect(); } catch {}
+      });
+      activeNodes = [];
+      if (trackGain && audioCtx) {
+        try { trackGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05); } catch {}
+      }
+      isMusicPlaying = false;
+      updateMusicUi();
+    }
+
+    function ensureAudioCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) throw new Error("Seu navegador não suporta Web Audio API.");
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.ratio.value = 4;
+        masterGain = audioCtx.createGain();
+        toneFilter = audioCtx.createBiquadFilter();
+        toneFilter.type = "lowpass";
+        toneFilter.Q.value = 0.5;
+        trackGain = audioCtx.createGain();
+        rainExtraGain = audioCtx.createGain();
+
+        // Stereo cross-feedback delay reverb bus
+        const delayL = audioCtx.createDelay(1.0);
+        const delayR = audioCtx.createDelay(1.0);
+        delayL.delayTime.value = 0.27;
+        delayR.delayTime.value = 0.36;
+        const fbL = audioCtx.createGain();
+        const fbR = audioCtx.createGain();
+        fbL.gain.value = 0.32;
+        fbR.gain.value = 0.32;
+        const revDamp = audioCtx.createBiquadFilter();
+        revDamp.type = "lowpass";
+        revDamp.frequency.value = 1800;
+        const revOut = audioCtx.createGain();
+        revOut.gain.value = 0.38;
+        const merger = audioCtx.createChannelMerger(2);
+
+        reverbIn = audioCtx.createGain();
+        reverbIn.connect(delayL);
+        reverbIn.connect(delayR);
+        delayL.connect(fbL); fbL.connect(delayR);
+        delayR.connect(fbR); fbR.connect(delayL);
+        delayL.connect(merger, 0, 0);
+        delayR.connect(merger, 0, 1);
+        merger.connect(revDamp);
+        revDamp.connect(revOut);
+        revOut.connect(trackGain);
+
+        trackGain.connect(toneFilter);
+        rainExtraGain.connect(toneFilter);
+        toneFilter.connect(masterGain);
+        masterGain.connect(comp);
+        comp.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      if (!rainExtraStarted) {
+        rainExtraStarted = true;
+        const rSrc = audioCtx.createBufferSource();
+        rSrc.buffer = createRainBuffer(audioCtx, 6);
+        rSrc.loop = true;
+        const rFilt = audioCtx.createBiquadFilter();
+        rFilt.type = "bandpass";
+        rFilt.frequency.value = 950;
+        rFilt.Q.value = 0.45;
+        rSrc.connect(rFilt);
+        rFilt.connect(rainExtraGain);
+        rSrc.start();
+      }
+
+      trackGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.08);
+      applyAudioParams();
+    }
+
+    function createRainBuffer(ctx, seconds = 5) {
+      const len = ctx.sampleRate * seconds;
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        let b0 = 0, b1 = 0, b2 = 0, last = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          // Pink + brown blend for natural rain texture
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          last = (last + 0.02 * w) / 1.02;
+          data[i] = (b0 + b1 + b2 + last * 1.4) * 0.45;
+        }
+      }
+      return buf;
+    }
+
+    function playRhodesNote(freq, dur, when, vol = 0.11, revSend = 0.45) {
+      if (!audioCtx || !trackGain) return;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      const rg = audioCtx.createGain();
+      osc1.type = "sine";
+      osc2.type = "triangle";
+      osc1.frequency.setValueAtTime(freq, when);
+      osc2.frequency.setValueAtTime(freq * 2, when);
+      const g2 = audioCtx.createGain();
+      g2.gain.setValueAtTime(0.18, when);
+      g2.gain.exponentialRampToValueAtTime(0.01, when + Math.min(0.4, dur));
+
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(vol, when + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+
+      osc1.connect(g);
+      osc2.connect(g2);
+      g2.connect(g);
+      g.connect(trackGain);
+      rg.gain.value = revSend;
+      g.connect(rg);
+      rg.connect(reverbIn);
+      osc1.start(when); osc2.start(when);
+      osc1.stop(when + dur + 0.05); osc2.stop(when + dur + 0.05);
+    }
+
+    function playSoftDrum(when, kind) {
+      if (!audioCtx || !trackGain) return;
+      if (kind === "kick") {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(105, when);
+        osc.frequency.exponentialRampToValueAtTime(42, when + 0.14);
+        g.gain.setValueAtTime(0.24, when);
+        g.gain.exponentialRampToValueAtTime(0.001, when + 0.24);
+        osc.connect(g); g.connect(trackGain);
+        osc.start(when); osc.stop(when + 0.26);
+      } else {
+        const len = Math.floor(audioCtx.sampleRate * (kind === "snare" ? 0.12 : 0.045));
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = kind === "snare" ? "bandpass" : "highpass";
+        filt.frequency.value = kind === "snare" ? 1600 : 5200;
+        const g = audioCtx.createGain();
+        g.gain.value = kind === "snare" ? 0.075 : 0.032;
+        src.connect(filt); filt.connect(g); g.connect(trackGain);
+        src.start(when);
+      }
+    }
+
+    function startTrackEngine(trackId) {
+      stopMusicEngine();
+      ensureAudioCtx();
+      isMusicPlaying = true;
+      updateMusicUi();
+
+      if (trackId === "lofi") {
+        // Soft vinyl crackle/warmth
+        const src = audioCtx.createBufferSource();
+        src.buffer = createRainBuffer(audioCtx, 5);
+        src.loop = true;
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = "lowpass"; filt.frequency.value = 420;
+        const ng = audioCtx.createGain(); ng.gain.value = 0.08;
+        src.connect(filt); filt.connect(ng); ng.connect(trackGain);
+        src.start();
+        activeNodes.push(src, filt, ng);
+
+        // Extended jazz Lo-Fi progression (Cmaj9 - Am9 - Fmaj9 - G13) at 80 BPM (750ms/beat)
+        const prog = [
+          { bass: 130.81, ch: [261.63, 329.63, 392.00, 493.88, 587.33] },
+          { bass: 110.00, ch: [220.00, 261.63, 329.63, 392.00, 493.88] },
+          { bass: 87.31,  ch: [174.61, 220.00, 261.63, 329.63, 392.00] },
+          { bass: 98.00,  ch: [196.00, 246.94, 293.66, 349.23, 440.00] }
+        ];
+        let bar = 0;
+        const beat = 0.75; // 80 BPM
+        const scheduleBar = () => {
+          if (!isMusicPlaying) return;
+          const now = audioCtx.currentTime + 0.03;
+          const p = prog[bar % prog.length];
+          playRhodesNote(p.bass, beat * 3.8, now, 0.16, 0.1);
+          p.ch.forEach((f, idx) => playRhodesNote(f, beat * 3.6, now + idx * 0.035, 0.075, 0.55));
+          // Gentle lo-fi groove
+          playSoftDrum(now, "kick");
+          playSoftDrum(now + beat * 1.0, "snare");
+          playSoftDrum(now + beat * 1.5, "hat");
+          playSoftDrum(now + beat * 2.0, "kick");
+          playSoftDrum(now + beat * 2.5, "kick");
+          playSoftDrum(now + beat * 3.0, "snare");
+          playSoftDrum(now + beat * 3.5, "hat");
+          bar++;
+        };
+        scheduleBar();
+        activeTimers.push(setInterval(scheduleBar, beat * 4 * 1000));
+      } else if (trackId === "classical") {
+        // Satie / Debussy-inspired piano arpeggios at 64 BPM
+        const seq = [
+          261.63, 329.63, 392.00, 493.88, 392.00, 329.63,
+          220.00, 261.63, 329.63, 440.00, 329.63, 261.63,
+          174.61, 220.00, 261.63, 349.23, 261.63, 220.00,
+          196.00, 246.94, 293.66, 392.00, 293.66, 246.94
+        ];
+        const basses = [130.81, 110.00, 87.31, 98.00];
+        let i = 0;
+        const tick = () => {
+          if (!isMusicPlaying) return;
+          const now = audioCtx.currentTime + 0.02;
+          playRhodesNote(seq[i % seq.length], 1.7, now, 0.11, 0.65);
+          if (i % 6 === 0) {
+            const b = basses[Math.floor(i / 6) % basses.length];
+            playRhodesNote(b, 2.9, now, 0.13, 0.45);
+          }
+          i++;
+        };
+        tick();
+        activeTimers.push(setInterval(tick, 468));
+      } else if (trackId === "alpha" || trackId === "gamma") {
+        const diff = trackId === "alpha" ? 10 : 40;
+        const baseFreq = trackId === "alpha" ? 200 : 180;
+        const merger = audioCtx.createChannelMerger(2);
+        const oscL = audioCtx.createOscillator();
+        const oscR = audioCtx.createOscillator();
+        const gL = audioCtx.createGain();
+        const gR = audioCtx.createGain();
+        oscL.type = "sine"; oscR.type = "sine";
+        oscL.frequency.value = baseFreq;
+        oscR.frequency.value = baseFreq + diff;
+        gL.gain.value = 0.11; gR.gain.value = 0.11;
+        oscL.connect(gL); oscR.connect(gR);
+        gL.connect(merger, 0, 0); gR.connect(merger, 0, 1);
+        merger.connect(trackGain);
+        oscL.start(); oscR.start();
+        activeNodes.push(oscL, oscR, gL, gR, merger);
+
+        // Warm evolving pad chord
+        const padNotes = [130.81, 196.00, 261.63, 329.63];
+        padNotes.forEach(f => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = "sine";
+          o.frequency.value = f;
+          g.gain.value = 0.045;
+          o.connect(g); g.connect(trackGain); g.connect(reverbIn);
+          o.start();
+          activeNodes.push(o, g);
+        });
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = createRainBuffer(audioCtx, 5);
+        src.loop = true;
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = "lowpass"; filt.frequency.value = 450;
+        const ng = audioCtx.createGain(); ng.gain.value = 0.14;
+        src.connect(filt); filt.connect(ng); ng.connect(trackGain);
+        src.start();
+        activeNodes.push(src, filt, ng);
+      } else if (trackId === "rain") {
+        // Dual-layer rain: warm low rumble + gentle droplet shimmer
+        const src1 = audioCtx.createBufferSource();
+        src1.buffer = createRainBuffer(audioCtx, 6);
+        src1.loop = true;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = "lowpass"; lp.frequency.value = 620;
+        const g1 = audioCtx.createGain(); g1.gain.value = 0.36;
+        src1.connect(lp); lp.connect(g1); g1.connect(trackGain);
+        src1.start();
+
+        const src2 = audioCtx.createBufferSource();
+        src2.buffer = createRainBuffer(audioCtx, 5);
+        src2.loop = true;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass"; bp.frequency.value = 2100; bp.Q.value = 0.6;
+        const g2 = audioCtx.createGain(); g2.gain.value = 0.14;
+        src2.connect(bp); bp.connect(g2); g2.connect(trackGain);
+        src2.start();
+        activeNodes.push(src1, lp, g1, src2, bp, g2);
+      } else if (trackId === "zen") {
+        // Pentatonic 432 Hz Tibetan bowl swells
+        const bowls = [216, 288, 324, 432, 540, 648];
+        let step = 0;
+        const chime = () => {
+          if (!isMusicPlaying) return;
+          const now = audioCtx.currentTime + 0.05;
+          const f = bowls[step % bowls.length];
+          playRhodesNote(f, 4.8, now, 0.11, 0.85);
+          playRhodesNote(f * 1.5, 3.6, now + 0.08, 0.04, 0.85);
+          step++;
+        };
+        chime();
+        activeTimers.push(setInterval(chime, 3200));
+      }
+    }
+
+    function renderMusicTracks() {
+      const list = document.getElementById("musicTrackList");
+      list.innerHTML = "";
+      STUDY_TRACKS.forEach(t => {
+        const btn = document.createElement("button");
+        btn.className = `music-track ${musicCfg.trackId === t.id ? "active" : ""}`;
+        btn.innerHTML = `
+          <div>
+            <div class="music-track-title">${escapeHtml(t.title)}</div>
+            <div class="music-track-meta">${escapeHtml(t.meta)}</div>
+          </div>
+          <span style="font-size:13px; color:var(--cyan);">${musicCfg.trackId === t.id && isMusicPlaying ? "❚❚" : "▶"}</span>
+        `;
+        btn.onclick = () => {
+          if (musicCfg.trackId === t.id && isMusicPlaying) {
+            stopMusicEngine();
+          } else {
+            musicCfg.trackId = t.id;
+            saveMusicCfg();
+            startTrackEngine(t.id);
+          }
+          renderMusicTracks();
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    function updateMusicUi() {
+      const fab = document.getElementById("musicFab");
+      const fabLabel = document.getElementById("musicFabLabel");
+      const toggleBtn = document.getElementById("btnMusicToggle");
+      const muteBtn = document.getElementById("btnMusicMute");
+      const sfxBtn = document.getElementById("btnToggleSfx");
+      const cur = STUDY_TRACKS.find(t => t.id === musicCfg.trackId) || STUDY_TRACKS[0];
+      fab.classList.toggle("playing", isMusicPlaying && !musicCfg.muted);
+      fabLabel.textContent = isMusicPlaying ? (musicCfg.muted ? "🔇 Silenciado" : cur.title) : "🎵 Música Estudo";
+      toggleBtn.textContent = isMusicPlaying ? "❚❚ Pausar" : "▶ Tocar";
+      muteBtn.textContent = musicCfg.muted ? "🔇" : "🔊";
+      sfxBtn.textContent = musicCfg.sfxEnabled !== false ? "Ligado" : "Desligado";
+      sfxBtn.classList.toggle("btn-green", musicCfg.sfxEnabled !== false);
+      document.getElementById("musicVolVal").textContent = `${musicCfg.volume ?? 55}%`;
+      document.getElementById("musicRainVal").textContent = `${musicCfg.rainMix ?? 0}%`;
+      document.getElementById("musicToneVal").textContent = `${musicCfg.tone ?? 60}%`;
+      renderMusicTracks();
+    }
+
+    document.getElementById("musicFab").onclick = () => {
+      document.getElementById("musicPanel").classList.remove("hidden");
+      document.getElementById("musicFab").classList.add("hidden");
+    };
+    document.getElementById("btnMusicClose").onclick = () => {
+      document.getElementById("musicPanel").classList.add("hidden");
+      document.getElementById("musicFab").classList.remove("hidden");
+    };
+    document.getElementById("btnMusicToggle").onclick = () => {
+      if (isMusicPlaying) stopMusicEngine();
+      else startTrackEngine(musicCfg.trackId);
+    };
+    document.getElementById("btnMusicPrev").onclick = () => {
+      const idx = STUDY_TRACKS.findIndex(t => t.id === musicCfg.trackId);
+      const prev = STUDY_TRACKS[(idx - 1 + STUDY_TRACKS.length) % STUDY_TRACKS.length];
+      musicCfg.trackId = prev.id;
+      saveMusicCfg();
+      if (isMusicPlaying) startTrackEngine(prev.id);
+      else updateMusicUi();
+    };
+    document.getElementById("btnMusicNext").onclick = () => {
+      const idx = STUDY_TRACKS.findIndex(t => t.id === musicCfg.trackId);
+      const next = STUDY_TRACKS[(idx + 1) % STUDY_TRACKS.length];
+      musicCfg.trackId = next.id;
+      saveMusicCfg();
+      if (isMusicPlaying) startTrackEngine(next.id);
+      else updateMusicUi();
+    };
+    document.getElementById("btnMusicMute").onclick = () => {
+      musicCfg.muted = !musicCfg.muted;
+      saveMusicCfg();
+      applyAudioParams();
+      updateMusicUi();
+    };
+    document.getElementById("btnToggleSfx").onclick = () => {
+      musicCfg.sfxEnabled = musicCfg.sfxEnabled === false;
+      saveMusicCfg();
+      updateMusicUi();
+    };
+
+    const volSlider = document.getElementById("musicVolume");
+    volSlider.value = musicCfg.volume ?? 55;
+    volSlider.oninput = (e) => {
+      musicCfg.volume = Number(e.target.value);
+      if (musicCfg.volume > 0 && musicCfg.muted) musicCfg.muted = false;
+      saveMusicCfg();
+      applyAudioParams();
+      updateMusicUi();
+    };
+
+    const rainSlider = document.getElementById("musicRainMix");
+    rainSlider.value = musicCfg.rainMix ?? 0;
+    rainSlider.oninput = (e) => {
+      musicCfg.rainMix = Number(e.target.value);
+      saveMusicCfg();
+      applyAudioParams();
+      updateMusicUi();
+    };
+
+    const toneSlider = document.getElementById("musicTone");
+    toneSlider.value = musicCfg.tone ?? 60;
+    toneSlider.oninput = (e) => {
+      musicCfg.tone = Number(e.target.value);
+      saveMusicCfg();
+      applyAudioParams();
+      updateMusicUi();
+    };
+    updateMusicUi();
+
+    // =========================================================================
+    // EXPRESSIVE TEXT-TO-SPEECH (READ QUESTION & COMMENTARY - MALE / FEMALE)
+    // =========================================================================
+    const TTS_CFG_KEY = "oab48_tts_cfg_v1";
+    let ttsCfg = (() => {
+      const def = { gender: "female", voiceURI: "", rate: 102, pitch: 100, expressive: true };
+      try {
+        const raw = localStorage.getItem(TTS_CFG_KEY);
+        return raw ? Object.assign({}, def, JSON.parse(raw)) : def;
+      } catch {
+        return def;
+      }
+    })();
+
+    let ttsActiveMode = null; // "question" | "feedback" | "test" | null
+    let ttsQueue = [];
+    let ttsSessionId = 0;
+    let ttsPauseTimer = null;
+    let isSpeechDucking = false;
+
+    function saveTtsCfg() {
+      try { localStorage.setItem(TTS_CFG_KEY, JSON.stringify(ttsCfg)); } catch {}
+    }
+
+    function guessVoiceGender(v) {
+      const n = (v.name + " " + v.voiceURI).toLowerCase();
+      if (/(antonio|daniel|felipe|ricardo|thiago|rafael|bruno|lucas|male|masculin)/.test(n)) return "male";
+      if (/(francisca|thalita|luciana|maria|vitoria|vitória|camila|raquel|helena|fernanda|google portugu|female|feminin)/.test(n)) return "female";
+      return "unknown";
+    }
+
+    function scorePtVoice(v) {
+      const lang = (v.lang || "").toLowerCase();
+      const name = (v.name || "").toLowerCase();
+      let s = 0;
+      if (lang === "pt-br") s += 100;
+      else if (lang.startsWith("pt")) s += 50;
+      else return -1;
+      if (/natural|neural|online|wavenet|google/.test(name)) s += 40;
+      return s;
+    }
+
+    function getPtVoices() {
+      if (!("speechSynthesis" in window)) return [];
+      return speechSynthesis.getVoices()
+        .map(v => ({ v, score: scorePtVoice(v), gender: guessVoiceGender(v) }))
+        .filter(x => x.score >= 0)
+        .sort((a, b) => b.score - a.score);
+    }
+
+    const VOICE_PROFILES = [
+      { id: "profile:clara",   label: "👩 Clara (PT-BR • Natural e Equilibrada)", gender: "female", pitch: 1.04, rateMul: 1.00 },
+      { id: "profile:sofia",   label: "👩 Sofia (PT-BR • Suave e Calma)",         gender: "female", pitch: 1.12, rateMul: 0.94 },
+      { id: "profile:beatriz", label: "👩 Beatriz (PT-BR • Professora Firme)",    gender: "female", pitch: 0.96, rateMul: 1.03 },
+      { id: "profile:vitoria", label: "👩 Vitória (PT-BR • Dinâmica e Ágil)",     gender: "female", pitch: 1.08, rateMul: 1.10 },
+      { id: "profile:lucas",   label: "👨 Lucas (PT-BR • Narrador Natural)",      gender: "male",   pitch: 0.84, rateMul: 0.98 },
+      { id: "profile:rafael",  label: "👨 Rafael (PT-BR • Grave e Firme)",        gender: "male",   pitch: 0.74, rateMul: 0.94 },
+      { id: "profile:gabriel", label: "👨 Gabriel (PT-BR • Dinâmico e Claro)",    gender: "male",   pitch: 0.90, rateMul: 1.05 },
+      { id: "profile:eduardo", label: "👨 Eduardo (PT-BR • Professor Pausado)",   gender: "male",   pitch: 0.79, rateMul: 0.91 }
+    ];
+
+    function populateTtsVoices() {
+      const sel = document.getElementById("ttsVoiceSelect");
+      if (!sel) return;
+      const list = getPtVoices();
+      sel.innerHTML = "";
+
+      const grpProfiles = document.createElement("optgroup");
+      grpProfiles.label = "🎭 Perfis de Narração PT-BR (Masculina & Feminina)";
+      VOICE_PROFILES.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.label;
+        grpProfiles.appendChild(opt);
+      });
+      sel.appendChild(grpProfiles);
+
+      const grpSys = document.createElement("optgroup");
+      grpSys.label = "🖥️ Vozes Nativas do Aparelho (PT-BR)";
+      if (list.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Voz padrão do dispositivo (pt-BR)";
+        grpSys.appendChild(opt);
+      } else {
+        const autoOpt = document.createElement("option");
+        autoOpt.value = "";
+        autoOpt.textContent = `Automática (${ttsCfg.gender === "male" ? "Masculina" : "Feminina"} mais natural)`;
+        grpSys.appendChild(autoOpt);
+        list.forEach(({ v, gender }) => {
+          const opt = document.createElement("option");
+          opt.value = v.voiceURI;
+          const gLabel = gender === "male" ? "👨" : gender === "female" ? "👩" : "🎙️";
+          opt.textContent = `${gLabel} ${v.name} (${v.lang})`;
+          grpSys.appendChild(opt);
+        });
+      }
+      sel.appendChild(grpSys);
+
+      if (!ttsCfg.voiceURI) {
+        ttsCfg.voiceURI = ttsCfg.gender === "male" ? "profile:lucas" : "profile:clara";
+      }
+      sel.value = ttsCfg.voiceURI;
+    }
+
+    function resolveVoiceAndPitch() {
+      const list = getPtVoices();
+      const profile = VOICE_PROFILES.find(p => p.id === ttsCfg.voiceURI);
+      const targetGender = profile ? profile.gender : ttsCfg.gender;
+      let chosen = null;
+
+      if (ttsCfg.voiceURI && !profile) {
+        chosen = list.find(x => x.v.voiceURI === ttsCfg.voiceURI) || null;
+      }
+      if (!chosen && list.length > 0) {
+        chosen = list.find(x => x.gender === targetGender) || list[0];
+      }
+
+      const userPitchMul = (ttsCfg.pitch ?? 100) / 100;
+      let basePitch = userPitchMul;
+      let rateMul = profile ? profile.rateMul : 1.0;
+
+      if (profile) {
+        if (chosen && chosen.gender === profile.gender) {
+          // Native voice already matches gender: apply subtle persona nuance around 1.0
+          const nuance = (profile.pitch - (profile.gender === "male" ? 0.84 : 1.04)) * 0.6;
+          basePitch = Math.max(0.65, Math.min(1.4, userPitchMul + nuance));
+        } else {
+          // Single-gender OS fallback: apply full persona pitch shift for realistic male/female contrast
+          basePitch = Math.max(0.65, Math.min(1.4, profile.pitch * userPitchMul));
+        }
+      } else if (chosen && chosen.gender !== "unknown" && chosen.gender !== targetGender && !ttsCfg.voiceURI) {
+        basePitch = targetGender === "male" ? Math.max(0.72, basePitch - 0.16) : Math.min(1.28, basePitch + 0.12);
+      }
+
+      return { voice: chosen ? chosen.v : null, basePitch, rateMul };
+    }
+
+    function normalizeLegalPt(text) {
+      return String(text || "")
+        .replace(/\barts?\.\s*/gi, m => m.toLowerCase().startsWith("arts") ? "artigos " : "artigo ")
+        .replace(/\bart\.\s*/gi, "artigo ")
+        .replace(/§§\s*/g, "parágrafos ")
+        .replace(/§\s*(\d+[º°]?)/g, "parágrafo $1")
+        .replace(/\binc\.\s*/gi, "inciso ")
+        .replace(/\bn[º°]\s*/gi, "número ")
+        .replace(/\bCF\/88\b/gi, "Constituição Federal de 88")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function splitExpressiveSentences(text, pauseAfter = 220) {
+      const clean = normalizeLegalPt(text);
+      if (!clean) return [];
+      const parts = clean.match(/[^.!?;:]+[.!?;:]*/g) || [clean];
+      return parts
+        .map(p => p.trim())
+        .filter(Boolean)
+        .map((p, idx, arr) => ({
+          text: p,
+          pause: idx === arr.length - 1 ? pauseAfter : (p.endsWith("?") || p.endsWith("!") ? 240 : 110)
+        }));
+    }
+
+    function setSpeechDucking(active) {
+      isSpeechDucking = active;
+      applyAudioParams();
+    }
+
+    function updateTtsButtonsUi() {
+      const btnQ = document.getElementById("btnReadQuestion");
+      if (btnQ) {
+        btnQ.textContent = ttsActiveMode === "question" ? "⏹ Parar Leitura" : "🔊 Ler Questão";
+        btnQ.classList.toggle("btn-magenta", ttsActiveMode === "question");
+        btnQ.classList.toggle("btn-primary", ttsActiveMode !== "question");
+      }
+      const btnF = document.getElementById("btnReadFeedback");
+      if (btnF) {
+        btnF.textContent = ttsActiveMode === "feedback" ? "⏹ Parar Comentário" : "🔊 Ler Comentário";
+        btnF.classList.toggle("btn-magenta", ttsActiveMode === "feedback");
+      }
+    }
+
+    function stopSpeech() {
+      ttsSessionId++;
+      ttsQueue = [];
+      if (ttsPauseTimer) { clearTimeout(ttsPauseTimer); ttsPauseTimer = null; }
+      if ("speechSynthesis" in window) {
+        try { speechSynthesis.cancel(); } catch {}
+      }
+      ttsActiveMode = null;
+      setSpeechDucking(false);
+      updateTtsButtonsUi();
+    }
+
+    function speakSegments(segments, mode) {
+      if (!("speechSynthesis" in window)) {
+        alert("Seu navegador não suporta leitura por voz (Web Speech API).");
+        return;
+      }
+      stopSpeech();
+      if (!segments || segments.length === 0) return;
+      ttsActiveMode = mode;
+      ttsQueue = segments.slice();
+      const mySession = ttsSessionId;
+      setSpeechDucking(true);
+      updateTtsButtonsUi();
+
+      const { voice, basePitch, rateMul } = resolveVoiceAndPitch();
+      const baseRate = ((ttsCfg.rate ?? 102) / 100) * (rateMul || 1);
+
+      const speakNext = () => {
+        if (mySession !== ttsSessionId) return;
+        if (ttsQueue.length === 0) {
+          stopSpeech();
+          return;
+        }
+        const seg = ttsQueue.shift();
+        const u = new SpeechSynthesisUtterance(seg.text);
+        u.lang = "pt-BR";
+        if (voice) u.voice = voice;
+
+        let pitch = basePitch + (seg.pitchOffset || 0);
+        let rate = baseRate + (seg.rateOffset || 0);
+        if (ttsCfg.expressive !== false) {
+          if (seg.text.endsWith("?")) pitch += 0.06;
+          else if (seg.text.endsWith("!")) { pitch += 0.04; rate += 0.03; }
+          else if (seg.text.endsWith(":")) pitch += 0.02;
+        }
+        u.pitch = Math.max(0.5, Math.min(1.6, pitch));
+        u.rate = Math.max(0.6, Math.min(1.8, rate));
+
+        u.onend = () => {
+          if (mySession !== ttsSessionId) return;
+          const wait = ttsCfg.expressive !== false ? (seg.pause || 120) : 40;
+          ttsPauseTimer = setTimeout(speakNext, wait);
+        };
+        u.onerror = () => {
+          if (mySession === ttsSessionId) stopSpeech();
+        };
+        speechSynthesis.speak(u);
+      };
+
+      speakNext();
+    }
+
+    function toggleSpeakQuestion() {
+      if (ttsActiveMode === "question") {
+        stopSpeech();
+        return;
+      }
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      const idx = rec.progress.currentIndex;
+      const q = rec.data.questoes[idx];
+      if (!q) return;
+
+      const segs = [];
+      segs.push({ text: `Questão ${idx + 1}.`, pause: 260, pitchOffset: 0.03 });
+      segs.push(...splitExpressiveSentences(q.enunciado, 320));
+      ["A", "B", "C", "D"].forEach(l => {
+        if (q.alternativas && q.alternativas[l] !== undefined) {
+          segs.push({ text: `Alternativa ${l}:`, pause: 140, pitchOffset: 0.02 });
+          segs.push(...splitExpressiveSentences(q.alternativas[l], 240));
+        }
+      });
+      speakSegments(segs, "question");
+    }
+
+    function toggleSpeakFeedback(q, idx, selected) {
+      if (ttsActiveMode === "feedback") {
+        stopSpeech();
+        return;
+      }
+      if (!q) return;
+      const isHit = q.anulada || (selected === q.gabarito);
+      const segs = [];
+      if (q.anulada) {
+        segs.push({ text: "Questão anulada pela FGV e pontuada.", pause: 240 });
+      } else if (isHit) {
+        const phrase = INCENTIVE_PHRASES[idx % INCENTIVE_PHRASES.length];
+        segs.push({ text: `Parabéns! Resposta correta! ${phrase}`, pause: 300, pitchOffset: 0.04 });
+      } else {
+        segs.push({ text: `Resposta incorreta. O gabarito oficial é a alternativa ${q.gabarito || ""}.`, pause: 280 });
+      }
+      if (q.comentario_geral) {
+        segs.push({ text: "Comentário geral:", pause: 150, pitchOffset: 0.02 });
+        segs.push(...splitExpressiveSentences(q.comentario_geral, 260));
+      }
+      if (q.fundamento_legal) {
+        segs.push({ text: "Fundamento legal:", pause: 150, pitchOffset: 0.02 });
+        segs.push(...splitExpressiveSentences(q.fundamento_legal, 260));
+      }
+      if (q.comentarios_alternativas && typeof q.comentarios_alternativas === "object") {
+        ["A", "B", "C", "D"].forEach(l => {
+          if (q.comentarios_alternativas[l]) {
+            segs.push({ text: `Alternativa ${l}:`, pause: 120 });
+            segs.push(...splitExpressiveSentences(q.comentarios_alternativas[l], 200));
+          }
+        });
+      }
+      speakSegments(segs, "feedback");
+    }
+
+    function updateVoiceModalUi() {
+      const fBtn = document.getElementById("btnGenderFemale");
+      const mBtn = document.getElementById("btnGenderMale");
+      const expBtn = document.getElementById("btnTtsExpressive");
+      fBtn.classList.toggle("btn-primary", ttsCfg.gender === "female");
+      mBtn.classList.toggle("btn-primary", ttsCfg.gender === "male");
+      expBtn.textContent = ttsCfg.expressive !== false ? "Expressiva" : "Padrão";
+      expBtn.classList.toggle("btn-green", ttsCfg.expressive !== false);
+      document.getElementById("ttsRateVal").textContent = `${((ttsCfg.rate ?? 102) / 100).toFixed(2)}x`;
+      document.getElementById("ttsPitchVal").textContent = `${((ttsCfg.pitch ?? 100) / 100).toFixed(2)}`;
+      document.getElementById("ttsRate").value = ttsCfg.rate ?? 102;
+      document.getElementById("ttsPitch").value = ttsCfg.pitch ?? 100;
+    }
+
+    if ("speechSynthesis" in window) {
+      populateTtsVoices();
+      speechSynthesis.onvoiceschanged = populateTtsVoices;
+    }
+    updateVoiceModalUi();
+
+    document.getElementById("btnReadQuestion").onclick = toggleSpeakQuestion;
+    document.getElementById("btnVoiceSettings").onclick = () => {
+      populateTtsVoices();
+      updateVoiceModalUi();
+      document.getElementById("modalVoice").classList.remove("hidden");
+    };
+    document.getElementById("btnCloseVoice").onclick = () => {
+      document.getElementById("modalVoice").classList.add("hidden");
+    };
+    document.getElementById("btnGenderFemale").onclick = () => {
+      ttsCfg.gender = "female";
+      ttsCfg.voiceURI = "profile:clara";
+      saveTtsCfg();
+      populateTtsVoices();
+      updateVoiceModalUi();
+    };
+    document.getElementById("btnGenderMale").onclick = () => {
+      ttsCfg.gender = "male";
+      ttsCfg.voiceURI = "profile:lucas";
+      saveTtsCfg();
+      populateTtsVoices();
+      updateVoiceModalUi();
+    };
+    document.getElementById("ttsVoiceSelect").onchange = (e) => {
+      ttsCfg.voiceURI = e.target.value;
+      const prof = VOICE_PROFILES.find(p => p.id === ttsCfg.voiceURI);
+      if (prof) ttsCfg.gender = prof.gender;
+      saveTtsCfg();
+      updateVoiceModalUi();
+    };
+    document.getElementById("ttsRate").oninput = (e) => {
+      ttsCfg.rate = Number(e.target.value);
+      saveTtsCfg();
+      updateVoiceModalUi();
+    };
+    document.getElementById("ttsPitch").oninput = (e) => {
+      ttsCfg.pitch = Number(e.target.value);
+      saveTtsCfg();
+      updateVoiceModalUi();
+    };
+    document.getElementById("btnTtsExpressive").onclick = () => {
+      ttsCfg.expressive = ttsCfg.expressive === false;
+      saveTtsCfg();
+      updateVoiceModalUi();
+    };
+    document.getElementById("btnTtsTest").onclick = () => {
+      speakSegments([
+        { text: "Olá! Esta é a leitura expressiva para os seus estudos da OAB.", pause: 220 },
+        { text: "Você está indo muito bem! Vamos revisar o artigo quinto da Constituição Federal?", pause: 160 }
+      ], "test");
+    };
+    document.getElementById("btnTtsStopTest").onclick = stopSpeech;
+
+    // Stop speech when navigating between questions
+    const _origPrev = document.getElementById("btnPrev").onclick;
+    document.getElementById("btnPrev").onclick = () => { stopSpeech(); _origPrev(); };
+    const _origNext = document.getElementById("btnNext").onclick;
+    document.getElementById("btnNext").onclick = () => { stopSpeech(); _origNext(); };
+
+    // =========================================================================
+    // NEUROLEARNING DEEP FOCUS MODE (ZERO PERIPHERAL DISTRACTIONS)
+    // =========================================================================
+    const FOCUS_CFG_KEY = "oab48_focus_mode_v1";
+    let isFocusMode = (() => {
+      try { return localStorage.getItem(FOCUS_CFG_KEY) === "1"; } catch { return false; }
+    })();
+
+    function applyFocusModeUi() {
+      document.body.classList.toggle("focus-mode", isFocusMode);
+      const btn = document.getElementById("btnFocusMode");
+      if (btn) {
+        btn.textContent = isFocusMode ? "🎯 Foco: ON" : "🎯 Foco";
+        btn.classList.toggle("btn-green", isFocusMode);
+      }
+      requestAnimationFrame(fitQuestionToViewport);
+    }
+
+    document.getElementById("btnFocusMode").onclick = () => {
+      isFocusMode = !isFocusMode;
+      try { localStorage.setItem(FOCUS_CFG_KEY, isFocusMode ? "1" : "0"); } catch {}
+      applyFocusModeUi();
+      showToast(isFocusMode ? "🎯 Modo Foco ativado — zero distrações!" : "Modo padrão restaurado.");
+    };
+    applyFocusModeUi();
+
+    // Init
+    setView("home");
+  </script>
+</body>
+</html>
