@@ -1,4 +1,4 @@
-const CACHE_NAME = "oab48-neon-pwa-v7";
+const CACHE_NAME = "oab48-neon-pwa-v8";
 const APP_SHELL = [
   "./",
   "./index.html",

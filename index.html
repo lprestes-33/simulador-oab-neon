@@ -340,8 +340,9 @@
     .hud-val.green { color: var(--green); }
 
     #questionCard {
-      --q-scale: 1;
-      padding: calc(16px * var(--q-scale));
+      --q-pad-scale: 1;
+      --q-font-scale: 1;
+      padding: calc(16px * var(--q-pad-scale));
       border-top: 2px solid rgba(56, 189, 248, 0.42);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
     }
@@ -370,32 +371,32 @@
       align-items: flex-start;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: calc(10px * var(--q-scale));
-      padding-bottom: calc(9px * var(--q-scale));
+      margin-bottom: calc(10px * var(--q-pad-scale));
+      padding-bottom: calc(9px * var(--q-pad-scale));
       border-bottom: 1px solid var(--border);
     }
 
     .q-number {
-      font-size: 14.5px;
+      font-size: clamp(14px, 0.3vw + 13px, 16px);
       font-weight: 800;
       color: var(--cyan);
     }
 
     .q-stem {
-      font-size: calc(15px * var(--q-scale));
-      line-height: calc(1.36 + 0.28 * var(--q-scale));
+      font-size: calc(clamp(15.5px, 0.55vw + 14px, 18px) * var(--q-font-scale));
+      line-height: 1.56;
       color: var(--text-1);
       white-space: pre-line;
       max-width: 72ch;
       letter-spacing: 0.01em;
-      margin-bottom: calc(12px * var(--q-scale));
+      margin-bottom: calc(12px * var(--q-pad-scale));
     }
 
     /* Options */
     .options-list {
       display: flex;
       flex-direction: column;
-      gap: calc(8px * var(--q-scale));
+      gap: calc(8px * var(--q-pad-scale));
     }
 
     .option-row {
@@ -410,14 +411,14 @@
       background: var(--bg-1);
       border: 1px solid var(--border);
       border-radius: 11px;
-      padding: calc(10px * var(--q-scale)) calc(12px * var(--q-scale));
+      padding: calc(10px * var(--q-pad-scale)) calc(12px * var(--q-pad-scale));
       display: flex;
       align-items: flex-start;
-      gap: calc(10px * var(--q-scale));
+      gap: calc(10px * var(--q-pad-scale));
       cursor: pointer;
       transition: all 0.16s ease;
-      font-size: calc(14px * var(--q-scale));
-      line-height: calc(1.25 + 0.22 * var(--q-scale));
+      font-size: calc(clamp(14.5px, 0.4vw + 13.2px, 16.5px) * var(--q-font-scale));
+      line-height: 1.46;
     }
 
     .option-btn:hover:not(:disabled) {
@@ -1827,12 +1828,20 @@
       const viewQuiz = document.getElementById("viewQuiz");
       if (!card || !viewQuiz || viewQuiz.classList.contains("hidden")) return;
       window.scrollTo({ top: 0, behavior: "instant" });
-      let scale = 1;
-      card.style.setProperty("--q-scale", "1");
+      let padScale = 1;
+      let fontScale = 1;
+      card.style.setProperty("--q-pad-scale", "1");
+      card.style.setProperty("--q-font-scale", "1");
       const maxBottom = window.innerHeight - 10;
-      while (scale > 0.68 && card.getBoundingClientRect().bottom > maxBottom) {
-        scale = Math.round((scale - 0.04) * 100) / 100;
-        card.style.setProperty("--q-scale", String(scale));
+      // 1. Compress spacing/padding first while keeping ideal font size
+      while (padScale > 0.58 && card.getBoundingClientRect().bottom > maxBottom) {
+        padScale = Math.round((padScale - 0.06) * 100) / 100;
+        card.style.setProperty("--q-pad-scale", String(padScale));
+      }
+      // 2. Gently adjust font size only if still needed, never below 0.90 (readable floor)
+      while (fontScale > 0.90 && card.getBoundingClientRect().bottom > maxBottom) {
+        fontScale = Math.round((fontScale - 0.02) * 100) / 100;
+        card.style.setProperty("--q-font-scale", String(fontScale));
       }
     }
     window.addEventListener("resize", () => requestAnimationFrame(fitQuestionToViewport));
