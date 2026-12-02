@@ -970,6 +970,8 @@
               <div class="pill-row" id="qMetaPills" style="margin-top:6px;"></div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm btn-primary" id="btnReadQuestion" title="Ler enunciado e alternativas em voz alta">🔊 Ler Questão</button>
+              <button class="btn btn-sm" id="btnVoiceSettings" title="Configurar voz masculina/feminina e expressividade">🎙️ Voz</button>
               <button class="btn btn-sm" id="btnFlag">Marcar revisão</button>
               <button class="btn btn-sm btn-danger" id="btnDeleteQuestion" title="Excluir esta questão do simulado">🗑️ Excluir</button>
             </div>
@@ -1094,6 +1096,60 @@
           <button class="btn btn-primary" id="btnSaveAndSync">Conectar & Sincronizar Agora</button>
           <button class="btn btn-green hidden" id="btnCopyPair">Copiar Código p/ Android</button>
           <button class="btn btn-danger hidden" id="btnDisconnectSync">Desconectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOICE / TTS SETTINGS MODAL -->
+  <div id="modalVoice" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:17px; color:var(--cyan);">🎙️ Leitura por Voz (Natural & Expressiva)</h2>
+        <button class="btn btn-sm" id="btnCloseVoice">✕</button>
+      </div>
+      <p class="muted" style="margin-top:0; font-size:12.5px;">
+        Escolha entre voz feminina ou masculina e ajuste velocidade, tom e expressividade. A música de estudo baixa automaticamente durante a leitura.
+      </p>
+
+      <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px;">
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:6px;">
+            1. Preferência de Voz
+          </label>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" id="btnGenderFemale" style="flex:1;">👩 Voz Feminina</button>
+            <button class="btn btn-sm" id="btnGenderMale" style="flex:1;">👨 Voz Masculina</button>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">
+            2. Voz do Sistema (prioriza vozes Naturais / Neurais)
+          </label>
+          <select id="ttsVoiceSelect" class="field-input"></select>
+        </div>
+
+        <div class="music-slider-row" style="grid-template-columns: 110px 1fr 44px;">
+          <span>⚡ Velocidade</span>
+          <input type="range" id="ttsRate" class="music-vol" min="75" max="145" value="102" />
+          <span id="ttsRateVal" style="text-align:right;">1.02x</span>
+        </div>
+
+        <div class="music-slider-row" style="grid-template-columns: 110px 1fr 44px;">
+          <span>🎵 Tom / Altura</span>
+          <input type="range" id="ttsPitch" class="music-vol" min="75" max="125" value="100" />
+          <span id="ttsPitchVal" style="text-align:right;">1.00</span>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; font-weight:700; color:var(--text-2);">🎭 Expressividade (pausas e entonação)</span>
+          <button class="btn btn-sm btn-green" id="btnTtsExpressive">Expressiva</button>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:4px;">
+          <button class="btn btn-primary" id="btnTtsTest" style="flex:1;">▶ Testar Voz</button>
+          <button class="btn" id="btnTtsStopTest">⏹ Parar</button>
         </div>
       </div>
     </div>
@@ -1425,6 +1481,7 @@
 
     // Views
     function setView(view) {
+      if (typeof stopSpeech === "function") stopSpeech();
       document.getElementById("viewHome").classList.toggle("hidden", view !== "home");
       document.getElementById("viewQuiz").classList.toggle("hidden", view !== "quiz");
       document.getElementById("viewReport").classList.toggle("hidden", view !== "report");
@@ -1678,8 +1735,9 @@
           `;
         }
         html += `
-          <div class="feedback-title" style="color:${isHit ? "var(--green)" : "var(--red)"}">
-            ${q.anulada ? "⚠ Questão Anulada pela FGV (pontuada)" : isHit ? "✔ Resposta Correta!" : `✘ Resposta Incorreta — Gabarito Oficial: ${escapeHtml(q.gabarito || "?")}`}
+          <div class="feedback-title" style="color:${isHit ? "var(--green)" : "var(--red)"}; justify-content:space-between; flex-wrap:wrap;">
+            <span>${q.anulada ? "⚠ Questão Anulada pela FGV (pontuada)" : isHit ? "✔ Resposta Correta!" : `✘ Resposta Incorreta — Gabarito Oficial: ${escapeHtml(q.gabarito || "?")}`}</span>
+            <button class="btn btn-sm" id="btnReadFeedback" title="Ler comentário e fundamento legal em voz alta">🔊 Ler Comentário</button>
           </div>
         `;
         if (q.comentario_geral) {
@@ -1698,6 +1756,11 @@
           html += `</div>`;
         }
         fb.innerHTML = html;
+        const btnReadFb = document.getElementById("btnReadFeedback");
+        if (btnReadFb) {
+          btnReadFb.onclick = () => toggleSpeakFeedback(q, idx, selected);
+          updateTtsButtonsUi();
+        }
       } else {
         fb.classList.add("hidden");
       }
@@ -2342,7 +2405,8 @@
       if (!audioCtx || !masterGain) return;
       const now = audioCtx.currentTime;
       const vol = musicCfg.muted ? 0 : Math.max(0, Math.min(1, (musicCfg.volume ?? 55) / 100));
-      masterGain.gain.setTargetAtTime(vol * 0.65, now, 0.06);
+      const duck = (typeof isSpeechDucking !== "undefined" && isSpeechDucking) ? 0.30 : 1;
+      masterGain.gain.setTargetAtTime(vol * 0.65 * duck, now, 0.08);
       if (rainExtraGain) {
         const rm = Math.max(0, Math.min(1, (musicCfg.rainMix ?? 0) / 100));
         rainExtraGain.gain.setTargetAtTime(rm * 0.42, now, 0.08);
@@ -2772,6 +2836,343 @@
       updateMusicUi();
     };
     updateMusicUi();
+
+    // =========================================================================
+    // EXPRESSIVE TEXT-TO-SPEECH (READ QUESTION & COMMENTARY - MALE / FEMALE)
+    // =========================================================================
+    const TTS_CFG_KEY = "oab48_tts_cfg_v1";
+    let ttsCfg = (() => {
+      const def = { gender: "female", voiceURI: "", rate: 102, pitch: 100, expressive: true };
+      try {
+        const raw = localStorage.getItem(TTS_CFG_KEY);
+        return raw ? Object.assign({}, def, JSON.parse(raw)) : def;
+      } catch {
+        return def;
+      }
+    })();
+
+    let ttsActiveMode = null; // "question" | "feedback" | "test" | null
+    let ttsQueue = [];
+    let ttsSessionId = 0;
+    let ttsPauseTimer = null;
+    let isSpeechDucking = false;
+
+    function saveTtsCfg() {
+      try { localStorage.setItem(TTS_CFG_KEY, JSON.stringify(ttsCfg)); } catch {}
+    }
+
+    function guessVoiceGender(v) {
+      const n = (v.name + " " + v.voiceURI).toLowerCase();
+      if (/(antonio|daniel|felipe|ricardo|thiago|rafael|bruno|lucas|male|masculin)/.test(n)) return "male";
+      if (/(francisca|thalita|luciana|maria|vitoria|vitória|camila|raquel|helena|fernanda|google portugu|female|feminin)/.test(n)) return "female";
+      return "unknown";
+    }
+
+    function scorePtVoice(v) {
+      const lang = (v.lang || "").toLowerCase();
+      const name = (v.name || "").toLowerCase();
+      let s = 0;
+      if (lang === "pt-br") s += 100;
+      else if (lang.startsWith("pt")) s += 50;
+      else return -1;
+      if (/natural|neural|online|wavenet|google/.test(name)) s += 40;
+      return s;
+    }
+
+    function getPtVoices() {
+      if (!("speechSynthesis" in window)) return [];
+      return speechSynthesis.getVoices()
+        .map(v => ({ v, score: scorePtVoice(v), gender: guessVoiceGender(v) }))
+        .filter(x => x.score >= 0)
+        .sort((a, b) => b.score - a.score);
+    }
+
+    function populateTtsVoices() {
+      const sel = document.getElementById("ttsVoiceSelect");
+      if (!sel) return;
+      const list = getPtVoices();
+      sel.innerHTML = "";
+      if (list.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Voz padrão do dispositivo (pt-BR)";
+        sel.appendChild(opt);
+        return;
+      }
+      const autoOpt = document.createElement("option");
+      autoOpt.value = "";
+      autoOpt.textContent = `Automática (${ttsCfg.gender === "male" ? "Masculina" : "Feminina"} mais natural)`;
+      sel.appendChild(autoOpt);
+
+      list.forEach(({ v, gender }) => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        const gLabel = gender === "male" ? "👨" : gender === "female" ? "👩" : "🎙️";
+        opt.textContent = `${gLabel} ${v.name} (${v.lang})`;
+        sel.appendChild(opt);
+      });
+      sel.value = ttsCfg.voiceURI || "";
+    }
+
+    function resolveVoiceAndPitch() {
+      const list = getPtVoices();
+      let chosen = null;
+      if (ttsCfg.voiceURI) {
+        const found = list.find(x => x.v.voiceURI === ttsCfg.voiceURI);
+        if (found) chosen = found;
+      }
+      if (!chosen && list.length > 0) {
+        chosen = list.find(x => x.gender === ttsCfg.gender) || list[0];
+      }
+      let basePitch = (ttsCfg.pitch ?? 100) / 100;
+      // Gentle pitch compensation if the OS only provides a voice of the opposite gender
+      if (chosen && chosen.gender !== "unknown" && chosen.gender !== ttsCfg.gender && !ttsCfg.voiceURI) {
+        basePitch = ttsCfg.gender === "male" ? Math.max(0.75, basePitch - 0.14) : Math.min(1.25, basePitch + 0.12);
+      }
+      return { voice: chosen ? chosen.v : null, basePitch };
+    }
+
+    function normalizeLegalPt(text) {
+      return String(text || "")
+        .replace(/\barts?\.\s*/gi, m => m.toLowerCase().startsWith("arts") ? "artigos " : "artigo ")
+        .replace(/\bart\.\s*/gi, "artigo ")
+        .replace(/§§\s*/g, "parágrafos ")
+        .replace(/§\s*(\d+[º°]?)/g, "parágrafo $1")
+        .replace(/\binc\.\s*/gi, "inciso ")
+        .replace(/\bn[º°]\s*/gi, "número ")
+        .replace(/\bCF\/88\b/gi, "Constituição Federal de 88")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function splitExpressiveSentences(text, pauseAfter = 220) {
+      const clean = normalizeLegalPt(text);
+      if (!clean) return [];
+      const parts = clean.match(/[^.!?;:]+[.!?;:]*/g) || [clean];
+      return parts
+        .map(p => p.trim())
+        .filter(Boolean)
+        .map((p, idx, arr) => ({
+          text: p,
+          pause: idx === arr.length - 1 ? pauseAfter : (p.endsWith("?") || p.endsWith("!") ? 240 : 110)
+        }));
+    }
+
+    function setSpeechDucking(active) {
+      isSpeechDucking = active;
+      applyAudioParams();
+    }
+
+    function updateTtsButtonsUi() {
+      const btnQ = document.getElementById("btnReadQuestion");
+      if (btnQ) {
+        btnQ.textContent = ttsActiveMode === "question" ? "⏹ Parar Leitura" : "🔊 Ler Questão";
+        btnQ.classList.toggle("btn-magenta", ttsActiveMode === "question");
+        btnQ.classList.toggle("btn-primary", ttsActiveMode !== "question");
+      }
+      const btnF = document.getElementById("btnReadFeedback");
+      if (btnF) {
+        btnF.textContent = ttsActiveMode === "feedback" ? "⏹ Parar Comentário" : "🔊 Ler Comentário";
+        btnF.classList.toggle("btn-magenta", ttsActiveMode === "feedback");
+      }
+    }
+
+    function stopSpeech() {
+      ttsSessionId++;
+      ttsQueue = [];
+      if (ttsPauseTimer) { clearTimeout(ttsPauseTimer); ttsPauseTimer = null; }
+      if ("speechSynthesis" in window) {
+        try { speechSynthesis.cancel(); } catch {}
+      }
+      ttsActiveMode = null;
+      setSpeechDucking(false);
+      updateTtsButtonsUi();
+    }
+
+    function speakSegments(segments, mode) {
+      if (!("speechSynthesis" in window)) {
+        alert("Seu navegador não suporta leitura por voz (Web Speech API).");
+        return;
+      }
+      stopSpeech();
+      if (!segments || segments.length === 0) return;
+      ttsActiveMode = mode;
+      ttsQueue = segments.slice();
+      const mySession = ttsSessionId;
+      setSpeechDucking(true);
+      updateTtsButtonsUi();
+
+      const { voice, basePitch } = resolveVoiceAndPitch();
+      const baseRate = (ttsCfg.rate ?? 102) / 100;
+
+      const speakNext = () => {
+        if (mySession !== ttsSessionId) return;
+        if (ttsQueue.length === 0) {
+          stopSpeech();
+          return;
+        }
+        const seg = ttsQueue.shift();
+        const u = new SpeechSynthesisUtterance(seg.text);
+        u.lang = "pt-BR";
+        if (voice) u.voice = voice;
+
+        let pitch = basePitch + (seg.pitchOffset || 0);
+        let rate = baseRate + (seg.rateOffset || 0);
+        if (ttsCfg.expressive !== false) {
+          if (seg.text.endsWith("?")) pitch += 0.06;
+          else if (seg.text.endsWith("!")) { pitch += 0.04; rate += 0.03; }
+          else if (seg.text.endsWith(":")) pitch += 0.02;
+        }
+        u.pitch = Math.max(0.5, Math.min(1.6, pitch));
+        u.rate = Math.max(0.6, Math.min(1.8, rate));
+
+        u.onend = () => {
+          if (mySession !== ttsSessionId) return;
+          const wait = ttsCfg.expressive !== false ? (seg.pause || 120) : 40;
+          ttsPauseTimer = setTimeout(speakNext, wait);
+        };
+        u.onerror = () => {
+          if (mySession === ttsSessionId) stopSpeech();
+        };
+        speechSynthesis.speak(u);
+      };
+
+      speakNext();
+    }
+
+    function toggleSpeakQuestion() {
+      if (ttsActiveMode === "question") {
+        stopSpeech();
+        return;
+      }
+      const rec = store.simulados[activeSimId];
+      if (!rec) return;
+      const idx = rec.progress.currentIndex;
+      const q = rec.data.questoes[idx];
+      if (!q) return;
+
+      const segs = [];
+      segs.push({ text: `Questão ${idx + 1}.`, pause: 260, pitchOffset: 0.03 });
+      segs.push(...splitExpressiveSentences(q.enunciado, 320));
+      ["A", "B", "C", "D"].forEach(l => {
+        if (q.alternativas && q.alternativas[l] !== undefined) {
+          segs.push({ text: `Alternativa ${l}:`, pause: 140, pitchOffset: 0.02 });
+          segs.push(...splitExpressiveSentences(q.alternativas[l], 240));
+        }
+      });
+      speakSegments(segs, "question");
+    }
+
+    function toggleSpeakFeedback(q, idx, selected) {
+      if (ttsActiveMode === "feedback") {
+        stopSpeech();
+        return;
+      }
+      if (!q) return;
+      const isHit = q.anulada || (selected === q.gabarito);
+      const segs = [];
+      if (q.anulada) {
+        segs.push({ text: "Questão anulada pela FGV e pontuada.", pause: 240 });
+      } else if (isHit) {
+        const phrase = INCENTIVE_PHRASES[idx % INCENTIVE_PHRASES.length];
+        segs.push({ text: `Parabéns! Resposta correta! ${phrase}`, pause: 300, pitchOffset: 0.04 });
+      } else {
+        segs.push({ text: `Resposta incorreta. O gabarito oficial é a alternativa ${q.gabarito || ""}.`, pause: 280 });
+      }
+      if (q.comentario_geral) {
+        segs.push({ text: "Comentário geral:", pause: 150, pitchOffset: 0.02 });
+        segs.push(...splitExpressiveSentences(q.comentario_geral, 260));
+      }
+      if (q.fundamento_legal) {
+        segs.push({ text: "Fundamento legal:", pause: 150, pitchOffset: 0.02 });
+        segs.push(...splitExpressiveSentences(q.fundamento_legal, 260));
+      }
+      if (q.comentarios_alternativas && typeof q.comentarios_alternativas === "object") {
+        ["A", "B", "C", "D"].forEach(l => {
+          if (q.comentarios_alternativas[l]) {
+            segs.push({ text: `Alternativa ${l}:`, pause: 120 });
+            segs.push(...splitExpressiveSentences(q.comentarios_alternativas[l], 200));
+          }
+        });
+      }
+      speakSegments(segs, "feedback");
+    }
+
+    function updateVoiceModalUi() {
+      const fBtn = document.getElementById("btnGenderFemale");
+      const mBtn = document.getElementById("btnGenderMale");
+      const expBtn = document.getElementById("btnTtsExpressive");
+      fBtn.classList.toggle("btn-primary", ttsCfg.gender === "female");
+      mBtn.classList.toggle("btn-primary", ttsCfg.gender === "male");
+      expBtn.textContent = ttsCfg.expressive !== false ? "Expressiva" : "Padrão";
+      expBtn.classList.toggle("btn-green", ttsCfg.expressive !== false);
+      document.getElementById("ttsRateVal").textContent = `${((ttsCfg.rate ?? 102) / 100).toFixed(2)}x`;
+      document.getElementById("ttsPitchVal").textContent = `${((ttsCfg.pitch ?? 100) / 100).toFixed(2)}`;
+      document.getElementById("ttsRate").value = ttsCfg.rate ?? 102;
+      document.getElementById("ttsPitch").value = ttsCfg.pitch ?? 100;
+    }
+
+    if ("speechSynthesis" in window) {
+      populateTtsVoices();
+      speechSynthesis.onvoiceschanged = populateTtsVoices;
+    }
+    updateVoiceModalUi();
+
+    document.getElementById("btnReadQuestion").onclick = toggleSpeakQuestion;
+    document.getElementById("btnVoiceSettings").onclick = () => {
+      populateTtsVoices();
+      updateVoiceModalUi();
+      document.getElementById("modalVoice").classList.remove("hidden");
+    };
+    document.getElementById("btnCloseVoice").onclick = () => {
+      document.getElementById("modalVoice").classList.add("hidden");
+    };
+    document.getElementById("btnGenderFemale").onclick = () => {
+      ttsCfg.gender = "female";
+      ttsCfg.voiceURI = "";
+      saveTtsCfg();
+      populateTtsVoices();
+      updateVoiceModalUi();
+    };
+    document.getElementById("btnGenderMale").onclick = () => {
+      ttsCfg.gender = "male";
+      ttsCfg.voiceURI = "";
+      saveTtsCfg();
+      populateTtsVoices();
+      updateVoiceModalUi();
+    };
+    document.getElementById("ttsVoiceSelect").onchange = (e) => {
+      ttsCfg.voiceURI = e.target.value;
+      saveTtsCfg();
+    };
+    document.getElementById("ttsRate").oninput = (e) => {
+      ttsCfg.rate = Number(e.target.value);
+      saveTtsCfg();
+      updateVoiceModalUi();
+    };
+    document.getElementById("ttsPitch").oninput = (e) => {
+      ttsCfg.pitch = Number(e.target.value);
+      saveTtsCfg();
+      updateVoiceModalUi();
+    };
+    document.getElementById("btnTtsExpressive").onclick = () => {
+      ttsCfg.expressive = ttsCfg.expressive === false;
+      saveTtsCfg();
+      updateVoiceModalUi();
+    };
+    document.getElementById("btnTtsTest").onclick = () => {
+      speakSegments([
+        { text: "Olá! Esta é a leitura expressiva para os seus estudos da OAB.", pause: 220 },
+        { text: "Você está indo muito bem! Vamos revisar o artigo quinto da Constituição Federal?", pause: 160 }
+      ], "test");
+    };
+    document.getElementById("btnTtsStopTest").onclick = stopSpeech;
+
+    // Stop speech when navigating between questions
+    const _origPrev = document.getElementById("btnPrev").onclick;
+    document.getElementById("btnPrev").onclick = () => { stopSpeech(); _origPrev(); };
+    const _origNext = document.getElementById("btnNext").onclick;
+    document.getElementById("btnNext").onclick = () => { stopSpeech(); _origNext(); };
 
     // Init
     setView("home");
