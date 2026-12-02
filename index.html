@@ -2994,49 +2994,92 @@
         .sort((a, b) => b.score - a.score);
     }
 
+    const VOICE_PROFILES = [
+      { id: "profile:clara",   label: "👩 Clara (PT-BR • Natural e Equilibrada)", gender: "female", pitch: 1.04, rateMul: 1.00 },
+      { id: "profile:sofia",   label: "👩 Sofia (PT-BR • Suave e Calma)",         gender: "female", pitch: 1.12, rateMul: 0.94 },
+      { id: "profile:beatriz", label: "👩 Beatriz (PT-BR • Professora Firme)",    gender: "female", pitch: 0.96, rateMul: 1.03 },
+      { id: "profile:vitoria", label: "👩 Vitória (PT-BR • Dinâmica e Ágil)",     gender: "female", pitch: 1.08, rateMul: 1.10 },
+      { id: "profile:lucas",   label: "👨 Lucas (PT-BR • Narrador Natural)",      gender: "male",   pitch: 0.84, rateMul: 0.98 },
+      { id: "profile:rafael",  label: "👨 Rafael (PT-BR • Grave e Firme)",        gender: "male",   pitch: 0.74, rateMul: 0.94 },
+      { id: "profile:gabriel", label: "👨 Gabriel (PT-BR • Dinâmico e Claro)",    gender: "male",   pitch: 0.90, rateMul: 1.05 },
+      { id: "profile:eduardo", label: "👨 Eduardo (PT-BR • Professor Pausado)",   gender: "male",   pitch: 0.79, rateMul: 0.91 }
+    ];
+
     function populateTtsVoices() {
       const sel = document.getElementById("ttsVoiceSelect");
       if (!sel) return;
       const list = getPtVoices();
       sel.innerHTML = "";
+
+      const grpProfiles = document.createElement("optgroup");
+      grpProfiles.label = "🎭 Perfis de Narração PT-BR (Masculina & Feminina)";
+      VOICE_PROFILES.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.label;
+        grpProfiles.appendChild(opt);
+      });
+      sel.appendChild(grpProfiles);
+
+      const grpSys = document.createElement("optgroup");
+      grpSys.label = "🖥️ Vozes Nativas do Aparelho (PT-BR)";
       if (list.length === 0) {
         const opt = document.createElement("option");
         opt.value = "";
         opt.textContent = "Voz padrão do dispositivo (pt-BR)";
-        sel.appendChild(opt);
-        return;
+        grpSys.appendChild(opt);
+      } else {
+        const autoOpt = document.createElement("option");
+        autoOpt.value = "";
+        autoOpt.textContent = `Automática (${ttsCfg.gender === "male" ? "Masculina" : "Feminina"} mais natural)`;
+        grpSys.appendChild(autoOpt);
+        list.forEach(({ v, gender }) => {
+          const opt = document.createElement("option");
+          opt.value = v.voiceURI;
+          const gLabel = gender === "male" ? "👨" : gender === "female" ? "👩" : "🎙️";
+          opt.textContent = `${gLabel} ${v.name} (${v.lang})`;
+          grpSys.appendChild(opt);
+        });
       }
-      const autoOpt = document.createElement("option");
-      autoOpt.value = "";
-      autoOpt.textContent = `Automática (${ttsCfg.gender === "male" ? "Masculina" : "Feminina"} mais natural)`;
-      sel.appendChild(autoOpt);
+      sel.appendChild(grpSys);
 
-      list.forEach(({ v, gender }) => {
-        const opt = document.createElement("option");
-        opt.value = v.voiceURI;
-        const gLabel = gender === "male" ? "👨" : gender === "female" ? "👩" : "🎙️";
-        opt.textContent = `${gLabel} ${v.name} (${v.lang})`;
-        sel.appendChild(opt);
-      });
-      sel.value = ttsCfg.voiceURI || "";
+      if (!ttsCfg.voiceURI) {
+        ttsCfg.voiceURI = ttsCfg.gender === "male" ? "profile:lucas" : "profile:clara";
+      }
+      sel.value = ttsCfg.voiceURI;
     }
 
     function resolveVoiceAndPitch() {
       const list = getPtVoices();
+      const profile = VOICE_PROFILES.find(p => p.id === ttsCfg.voiceURI);
+      const targetGender = profile ? profile.gender : ttsCfg.gender;
       let chosen = null;
-      if (ttsCfg.voiceURI) {
-        const found = list.find(x => x.v.voiceURI === ttsCfg.voiceURI);
-        if (found) chosen = found;
+
+      if (ttsCfg.voiceURI && !profile) {
+        chosen = list.find(x => x.v.voiceURI === ttsCfg.voiceURI) || null;
       }
       if (!chosen && list.length > 0) {
-        chosen = list.find(x => x.gender === ttsCfg.gender) || list[0];
+        chosen = list.find(x => x.gender === targetGender) || list[0];
       }
-      let basePitch = (ttsCfg.pitch ?? 100) / 100;
-      // Gentle pitch compensation if the OS only provides a voice of the opposite gender
-      if (chosen && chosen.gender !== "unknown" && chosen.gender !== ttsCfg.gender && !ttsCfg.voiceURI) {
-        basePitch = ttsCfg.gender === "male" ? Math.max(0.75, basePitch - 0.14) : Math.min(1.25, basePitch + 0.12);
+
+      const userPitchMul = (ttsCfg.pitch ?? 100) / 100;
+      let basePitch = userPitchMul;
+      let rateMul = profile ? profile.rateMul : 1.0;
+
+      if (profile) {
+        if (chosen && chosen.gender === profile.gender) {
+          // Native voice already matches gender: apply subtle persona nuance around 1.0
+          const nuance = (profile.pitch - (profile.gender === "male" ? 0.84 : 1.04)) * 0.6;
+          basePitch = Math.max(0.65, Math.min(1.4, userPitchMul + nuance));
+        } else {
+          // Single-gender OS fallback: apply full persona pitch shift for realistic male/female contrast
+          basePitch = Math.max(0.65, Math.min(1.4, profile.pitch * userPitchMul));
+        }
+      } else if (chosen && chosen.gender !== "unknown" && chosen.gender !== targetGender && !ttsCfg.voiceURI) {
+        basePitch = targetGender === "male" ? Math.max(0.72, basePitch - 0.16) : Math.min(1.28, basePitch + 0.12);
       }
-      return { voice: chosen ? chosen.v : null, basePitch };
+
+      return { voice: chosen ? chosen.v : null, basePitch, rateMul };
     }
 
     function normalizeLegalPt(text) {
@@ -3109,8 +3152,8 @@
       setSpeechDucking(true);
       updateTtsButtonsUi();
 
-      const { voice, basePitch } = resolveVoiceAndPitch();
-      const baseRate = (ttsCfg.rate ?? 102) / 100;
+      const { voice, basePitch, rateMul } = resolveVoiceAndPitch();
+      const baseRate = ((ttsCfg.rate ?? 102) / 100) * (rateMul || 1);
 
       const speakNext = () => {
         if (mySession !== ttsSessionId) return;
@@ -3236,21 +3279,24 @@
     };
     document.getElementById("btnGenderFemale").onclick = () => {
       ttsCfg.gender = "female";
-      ttsCfg.voiceURI = "";
+      ttsCfg.voiceURI = "profile:clara";
       saveTtsCfg();
       populateTtsVoices();
       updateVoiceModalUi();
     };
     document.getElementById("btnGenderMale").onclick = () => {
       ttsCfg.gender = "male";
-      ttsCfg.voiceURI = "";
+      ttsCfg.voiceURI = "profile:lucas";
       saveTtsCfg();
       populateTtsVoices();
       updateVoiceModalUi();
     };
     document.getElementById("ttsVoiceSelect").onchange = (e) => {
       ttsCfg.voiceURI = e.target.value;
+      const prof = VOICE_PROFILES.find(p => p.id === ttsCfg.voiceURI);
+      if (prof) ttsCfg.gender = prof.gender;
       saveTtsCfg();
+      updateVoiceModalUi();
     };
     document.getElementById("ttsRate").oninput = (e) => {
       ttsCfg.rate = Number(e.target.value);
