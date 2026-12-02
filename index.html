@@ -498,11 +498,13 @@
 
     /* Feedback Box */
     .feedback-box {
-      margin-top: 12px;
+      margin-top: 10px;
       border-radius: 12px;
-      padding: 14px 16px;
+      padding: 12px 14px;
       border: 1px solid var(--border);
       background: rgba(10, 15, 32, 0.95);
+      font-size: clamp(13.5px, 0.35vw + 12.5px, 15px);
+      line-height: 1.48;
     }
 
     .feedback-box.ok { border-color: rgba(0, 245, 155, 0.55); }
@@ -510,8 +512,8 @@
 
     .feedback-title {
       font-weight: 800;
-      font-size: 15px;
-      margin-bottom: 8px;
+      font-size: 14.5px;
+      margin-bottom: 6px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -520,19 +522,52 @@
     .feedback-law {
       background: rgba(0, 240, 255, 0.08);
       border-left: 3px solid var(--cyan);
-      padding: 8px 12px;
+      padding: 7px 10px;
       border-radius: 0 8px 8px 0;
       font-size: 13px;
-      margin: 10px 0;
+      margin: 8px 0;
       color: #d3faff;
     }
 
     .alt-comments {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 1fr;
       gap: 6px;
-      margin-top: 10px;
-      font-size: 13.5px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    @media (min-width: 640px) {
+      .alt-comments {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 960px) {
+      #questionCard.has-feedback {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 16px;
+        align-items: start;
+      }
+      #questionCard.has-feedback .q-header,
+      #questionCard.has-feedback .q-footer {
+        grid-column: 1 / -1;
+      }
+      #questionCard.has-feedback .q-stem {
+        grid-column: 1;
+      }
+      #questionCard.has-feedback .options-list {
+        grid-column: 1;
+      }
+      #questionCard.has-feedback #qFeedback {
+        grid-column: 2;
+        grid-row: 2 / span 2;
+        margin-top: 0;
+      }
+      #questionCard.has-feedback .alt-comments {
+        grid-template-columns: 1fr;
+      }
     }
 
     .alt-comment {
@@ -1770,6 +1805,8 @@
 
       // Feedback
       const fb = document.getElementById("qFeedback");
+      const qCard = document.getElementById("questionCard");
+      if (qCard) qCard.classList.toggle("has-feedback", !!showFeedback);
       if (showFeedback) {
         const isHit = q.anulada || (selected === q.gabarito);
         fb.className = `feedback-box ${isHit ? "ok" : "err"}`;
@@ -2078,6 +2115,10 @@
       if (isHit && !q.anulada) {
         playSuccessChime();
         showToast("👏 Parabéns! Resposta correta!");
+      }
+      const fbEl = document.getElementById("qFeedback");
+      if (fbEl && fbEl.getBoundingClientRect().bottom > window.innerHeight) {
+        fbEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     };
 
