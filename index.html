@@ -1575,9 +1575,14 @@
     let isPaused = false;
     let lastTick = Date.now();
 
+    let officialBankData = null;
+
     function ensureStoreShape(s) {
       if (!s || typeof s !== "object") s = { simulados: {} };
       if (!s.simulados || typeof s.simulados !== "object") s.simulados = {};
+      if (!s.officialProgress || typeof s.officialProgress !== "object") {
+        s.officialProgress = { answers: {}, confirmed: {}, eliminated: {}, flagged: {}, errorCause: {}, confidence: {}, questionSeconds: {} };
+      }
       if (!s.srs || typeof s.srs !== "object") s.srs = {};
       if (!s.dailyLog || typeof s.dailyLog !== "object") s.dailyLog = {};
       if (!s.prefs || typeof s.prefs !== "object") s.prefs = { xrayEnabled: true, dailyGoal: 20 };
@@ -1585,6 +1590,18 @@
       if (!s.prefs.dailyGoal) s.prefs.dailyGoal = 20;
       if (!Array.isArray(s.vdePlan) || s.vdePlan.length !== 7) s.vdePlan = JSON.parse(JSON.stringify(DEFAULT_VDE_PLAN));
       return s;
+    }
+
+    async function loadOfficialVdeDb() {
+      try {
+        const res = await fetch("./oab_vde_db.json");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.questoes)) {
+          officialBankData = data.questoes;
+          renderReviewTodayCard();
+        }
+      } catch (e) { console.warn("Banco oficial offline não carregado:", e); }
     }
 
     function loadStore() {
@@ -1842,16 +1859,13 @@
     function buildUnifiedBank() {
       const seen = new Set();
       const items = [];
-      Object.keys(store.simulados).forEach(simId => {
-        const rec = store.simulados[simId];
-        const qs = (rec && rec.data && rec.data.questoes) || [];
-        qs.forEach(q => {
+      const pushList = (simId, qs, prog) => {
+        (qs || []).forEach(q => {
           const qKey = normalizeQKey(q);
           if (seen.has(qKey)) return;
           seen.add(qKey);
-          const prog = rec.progress || {};
           const ans = prog.answers && prog.answers[q.id];
-          const isGraded = !!(prog.finished || (prog.mode === "study" && prog.confirmed && prog.confirmed[q.id]));
+          const isGraded = !!(prog.finished || (prog.mode === "study" && prog.confirmed && prog.confirmed[q.id]) || (simId === "__official__" && prog.confirmed && prog.confirmed[q.id]));
           const isHit = !!(ans && (q.anulada || ans === q.gabarito));
           items.push({
             q,
@@ -1866,7 +1880,14 @@
             sec: (prog.questionSeconds && prog.questionSeconds[q.id]) || 0
           });
         });
+      };
+      Object.keys(store.simulados).forEach(simId => {
+        const rec = store.simulados[simId];
+        pushList(simId, rec && rec.data && rec.data.questoes, (rec && rec.progress) || {});
       });
+      if (Array.isArray(officialBankData)) {
+        pushList("__official__", officialBankData, store.officialProgress || {});
+      }
       return items;
     }
 
@@ -1996,7 +2017,9 @@
       });
       virtualSimRecord = createSimRecord({ simulado_id: "__virtual__", titulo: title, questoes: cloned });
       cloned.forEach(q => {
-        const origProg = store.simulados[q.__ptr.simId]?.progress;
+        const origProg = q.__ptr.simId === "__official__"
+          ? store.officialProgress
+          : store.simulados[q.__ptr.simId]?.progress;
         if (origProg) {
           if (origProg.flagged?.[q.id]) virtualSimRecord.progress.flagged[q.id] = true;
           if (origProg.eliminated?.[q.id]) virtualSimRecord.progress.eliminated[q.id] = { ...origProg.eliminated[q.id] };
@@ -2009,6 +2032,11 @@
 
     function mirrorVirtualField(q, field, value) {
       if (activeSimId !== "__virtual__" || !q || !q.__ptr) return;
+      if (q.__ptr.simId === "__official__") {
+        if (!store.officialProgress[field]) store.officialProgress[field] = {};
+        store.officialProgress[field][q.__ptr.qId] = value;
+        return;
+      }
       const orig = store.simulados[q.__ptr.simId];
       if (!orig || !orig.progress) return;
       if (!orig.progress[field]) orig.progress[field] = {};
@@ -4457,6 +4485,7 @@
     applyFocusModeUi();
 
     // Init
+    loadOfficialVdeDb();
     setView("home");
   </script>
 </body>

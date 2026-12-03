@@ -1,7 +1,8 @@
-const CACHE_NAME = "oab48-neon-pwa-v16";
+const CACHE_NAME = "oab48-neon-pwa-v17";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./oab_vde_db.json",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",
