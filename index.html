@@ -1135,6 +1135,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <button class="btn btn-primary" id="btnReviewToday">🧠 Revisar Hoje</button>
+          <button class="btn btn-sm btn-magenta" id="btnOpenVdePlan" title="Ver e personalizar o cronograma diário VDE de matérias">📅 Plano VDE</button>
           <button class="btn btn-sm" id="btnToggleFilters">🎛️ Sessão Filtrada</button>
         </div>
         <div id="filterSessionWrap" class="filter-panel hidden">
@@ -1402,6 +1403,23 @@
     </div>
   </div>
 
+  <!-- VDE DAILY STUDY PLAN MODAL -->
+  <div id="modalVdePlan" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:620px; max-height:88vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:17px; color:var(--cyan);">📅 Plano Diário VDE — Matérias da OAB</h2>
+        <button class="btn btn-sm" id="btnCloseVdePlan">✕</button>
+      </div>
+      <p class="muted" style="margin-top:0; font-size:12.5px;">
+        Ciclo estratégico combinando as <strong>15 disciplinas da OAB/FGV</strong> (dupla diária: matéria principal + complementar). Clique em <strong>Treinar Dia</strong> para abrir questões intercaladas dessas matérias ou edite conforme seu cronograma.
+      </p>
+      <div id="vdePlanList" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:10px; border-top:1px solid var(--border);">
+        <button class="btn btn-sm" id="btnResetVdePlan">Restaurar Padrão VDE</button>
+      </div>
+    </div>
+  </div>
+
   <!-- KEYBOARD SHORTCUTS MODAL -->
   <div id="modalShortcuts" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:440px;">
@@ -1539,6 +1557,16 @@
       ]
     };
 
+    const DEFAULT_VDE_PLAN = [
+      { day: 0, name: "Domingo", focus: "Simulado Geral, Revisão de Erros & Descanso", keys: [], isRest: true },
+      { day: 1, name: "Segunda", focus: "Ética Profissional + Direito Constitucional", keys: ["etica", "constitucional"] },
+      { day: 2, name: "Terça", focus: "Direito Civil + Processo Civil", keys: ["civil", "processo_civil"] },
+      { day: 3, name: "Quarta", focus: "Direito Penal + Processo Penal", keys: ["penal", "processo_penal"] },
+      { day: 4, name: "Quinta", focus: "Direito do Trabalho + Processo do Trabalho", keys: ["trabalho", "processo_trabalho"] },
+      { day: 5, name: "Sexta", focus: "Direito Administrativo + Direito Tributário", keys: ["administrativo", "tributario"] },
+      { day: 6, name: "Sábado", focus: "Empresarial + ECA + Consumidor + Previdenciário + Eleitoral", keys: ["empresarial", "eca", "consumidor", "previdenciario", "eleitoral"] }
+    ];
+
     // State
     let store = loadStore();
     let activeSimId = null;
@@ -1555,6 +1583,7 @@
       if (!s.prefs || typeof s.prefs !== "object") s.prefs = { xrayEnabled: true, dailyGoal: 20 };
       if (s.prefs.xrayEnabled === undefined) s.prefs.xrayEnabled = true;
       if (!s.prefs.dailyGoal) s.prefs.dailyGoal = 20;
+      if (!Array.isArray(s.vdePlan) || s.vdePlan.length !== 7) s.vdePlan = JSON.parse(JSON.stringify(DEFAULT_VDE_PLAN));
       return s;
     }
 
@@ -2105,12 +2134,100 @@
       return { total: qs.length, answered, graded, correct };
     }
 
+    function getTodayVdeEntry() {
+      const dow = new Date().getDay(); // 0=Dom .. 6=Sab
+      const plan = (store.vdePlan && store.vdePlan.length === 7) ? store.vdePlan : DEFAULT_VDE_PLAN;
+      return plan.find(p => p.day === dow) || plan[0];
+    }
+
+    function startVdeDaySession(dayIdx) {
+      const plan = (store.vdePlan && store.vdePlan.length === 7) ? store.vdePlan : DEFAULT_VDE_PLAN;
+      const entry = plan.find(p => p.day === dayIdx) || plan[0];
+      const bank = buildUnifiedBank();
+      const now = Date.now();
+      let items = [];
+      if (entry.keys && entry.keys.length > 0) {
+        const keySet = new Set(entry.keys);
+        items = bank.filter(it => keySet.has(it.disc.key));
+      } else {
+        // Domingo: prioriza vencidas SM-2 e erradas
+        items = bank.filter(it => (store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now) || (it.graded && !it.isHit));
+        if (items.length === 0) items = bank;
+      }
+      items = interleaveItems(items);
+      if (items.length === 0) {
+        showToast(`Sem questões no banco para ${entry.name} (${entry.focus}). Use '📋 Prompt NotebookLM' no Plano VDE!`);
+        return;
+      }
+      document.getElementById("modalVdePlan").classList.add("hidden");
+      startVirtualSession(`VDE ${entry.name}: ${entry.focus}`, items);
+    }
+
+    function renderVdePlanModal() {
+      const list = document.getElementById("vdePlanList");
+      if (!list) return;
+      const bank = buildUnifiedBank();
+      const dow = new Date().getDay();
+      const plan = (store.vdePlan && store.vdePlan.length === 7) ? store.vdePlan : DEFAULT_VDE_PLAN;
+      list.innerHTML = "";
+      plan.forEach(entry => {
+        const keySet = new Set(entry.keys || []);
+        const count = keySet.size ? bank.filter(it => keySet.has(it.disc.key)).length : bank.length;
+        const isToday = entry.day === dow;
+        const row = document.createElement("div");
+        row.style.cssText = `padding:10px 12px; border-radius:10px; border:1px solid ${isToday ? "var(--cyan)" : "var(--border)"}; background:${isToday ? "rgba(56,189,248,0.08)" : "rgba(255,255,255,0.02)"}; display:flex; flex-direction:column; gap:6px;`;
+        row.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:13.5px; color:${isToday ? "var(--cyan)" : "var(--text-1)"};">${escapeHtml(entry.name)}${isToday ? " (HOJE)" : ""}</strong>
+              <span class="pill" style="margin-left:6px;">${count} questões no banco</span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm btn-primary" data-vde-run="${entry.day}">▶ Treinar Dia</button>
+              <button class="btn btn-sm" data-vde-prompt="${entry.day}" title="Copiar prompt pronto para o NotebookLM gerar questões deste dia">📋 Prompt</button>
+            </div>
+          </div>
+          <input type="text" class="field-input" style="font-size:12px; padding:6px 9px;" data-vde-edit="${entry.day}" value="${escapeHtml(entry.focus)}" />
+        `;
+        list.appendChild(row);
+      });
+
+      list.querySelectorAll("[data-vde-run]").forEach(b => b.onclick = () => startVdeDaySession(Number(b.dataset.vdeRun)));
+      list.querySelectorAll("[data-vde-prompt]").forEach(b => {
+        b.onclick = async () => {
+          const entry = plan.find(p => p.day === Number(b.dataset.vdePrompt));
+          const promptTxt = `TÓPICOS: [VDE ${entry.name} — ${entry.focus}]\n\nBusque em TODOS os PDFs das provas da OAB nas fontes TODAS as questões sobre os TÓPICOS acima. Confira o gabarito oficial de cada questão no PDF de gabarito do mesmo exame e mesmo tipo de caderno. Transcreva literalmente o enunciado e as alternativas A, B, C e D (sem inventar questões). Envie até 15 questões por resposta; se houver mais, avise no final quantas faltam.\n\nResponda em texto puro seguindo EXATAMENTE o modelo === QUESTAO === (EXAME, CADERNO, NUMERO, DISCIPLINA, TOPICO, ANULADA, ENUNCIADO, A/B/C/D, GABARITO, FUNDAMENTO, COMENTARIO, COM_A..COM_D).`;
+          try {
+            await navigator.clipboard.writeText(promptTxt);
+            showToast(`Prompt VDE (${entry.name}) copiado! Cole no NotebookLM.`);
+          } catch {
+            prompt("Copie o prompt para o NotebookLM:", promptTxt);
+          }
+        };
+      });
+      list.querySelectorAll("[data-vde-edit]").forEach(inp => {
+        inp.onchange = () => {
+          const entry = store.vdePlan.find(p => p.day === Number(inp.dataset.vdeEdit));
+          if (entry) {
+            entry.focus = inp.value.trim() || entry.focus;
+            // Re-infer matching discipline keys from edited text
+            const norm = entry.focus.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const matched = OAB_DISCIPLINE_WEIGHTS.filter(d => d.rx.test(norm)).map(d => d.key);
+            if (matched.length > 0) entry.keys = matched;
+            saveStore();
+            renderReviewTodayCard();
+          }
+        };
+      });
+    }
+
     function renderReviewTodayCard() {
       const bank = buildUnifiedBank();
       const now = Date.now();
       const dueCount = bank.filter(it => store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now).length;
       const readiness = calcOabReadiness(bank);
       const tLog = store.dailyLog[todayKey()] || { done: 0, hits: 0, goal: store.prefs.dailyGoal || 20 };
+      const vdeToday = getTodayVdeEntry();
 
       const rPill = document.getElementById("oabReadinessPill");
       rPill.textContent = readiness.proj80 !== null
@@ -2119,9 +2236,9 @@
       rPill.className = `pill ${readiness.proj80 !== null && readiness.proj80 >= 40 ? "pill-green" : "pill-amber"}`;
 
       document.getElementById("dailyGoalPill").textContent = `Hoje: ${tLog.done} / ${tLog.goal}`;
-      document.getElementById("reviewTodaySub").textContent = bank.length === 0
-        ? "Importe seu primeiro simulado abaixo para ativar a repetição espaçada e o termômetro OAB."
-        : `${bank.length} questões no banco único • ${dueCount} vencidas para revisão • 1 dia de descanso/semana preserva sua sequência.`;
+      document.getElementById("reviewTodaySub").innerHTML = bank.length === 0
+        ? `<strong>VDE ${escapeHtml(vdeToday.name)}:</strong> ${escapeHtml(vdeToday.focus)} • Importe questões para iniciar.`
+        : `<strong>VDE ${escapeHtml(vdeToday.name)}:</strong> ${escapeHtml(vdeToday.focus)} • ${dueCount} vencidas (SM-2) • ${bank.length} no banco.`;
 
       const btnRev = document.getElementById("btnReviewToday");
       btnRev.textContent = dueCount > 0 ? `🧠 Revisar Hoje (${dueCount} vencidas)` : `🧠 Treino Intercalado (${Math.min(tLog.goal, bank.length)} q)`;
@@ -2878,10 +2995,28 @@
       showToast("Simulado reiniciado.");
     };
 
-    // Home: Revisar Hoje (Interleaved SM-2) & Filtered Session
+    // Home: Revisar Hoje (Interleaved SM-2 + VDE do dia) & Filtered Session
+    document.getElementById("btnOpenVdePlan").onclick = () => {
+      renderVdePlanModal();
+      document.getElementById("modalVdePlan").classList.remove("hidden");
+    };
+    document.getElementById("btnCloseVdePlan").onclick = () => {
+      document.getElementById("modalVdePlan").classList.add("hidden");
+    };
+    document.getElementById("btnResetVdePlan").onclick = () => {
+      if (!confirm("Restaurar o cronograma VDE padrão de Segunda a Domingo?")) return;
+      store.vdePlan = JSON.parse(JSON.stringify(DEFAULT_VDE_PLAN));
+      saveStore();
+      renderVdePlanModal();
+      renderReviewTodayCard();
+      showToast("Plano VDE padrão restaurado.");
+    };
+
     document.getElementById("btnReviewToday").onclick = () => {
       const bank = buildUnifiedBank();
       const now = Date.now();
+      const vdeToday = getTodayVdeEntry();
+      const vdeKeys = new Set(vdeToday.keys || []);
       const due = bank.filter(it => store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now)
         .sort((a, b) => {
           const la = (store.srs[a.qKey]?.lapses || 0), lb = (store.srs[b.qKey]?.lapses || 0);
@@ -2890,10 +3025,14 @@
         });
       const goal = (store.prefs && store.prefs.dailyGoal) || 20;
       const dueKeys = new Set(due.map(d => d.qKey));
-      const extras = bank.filter(it => !dueKeys.has(it.qKey) && !it.answered)
+      const vdeExtras = bank.filter(it => !dueKeys.has(it.qKey) && !it.answered && vdeKeys.has(it.disc.key));
+      const otherExtras = bank.filter(it => !dueKeys.has(it.qKey) && !it.answered && !vdeKeys.has(it.disc.key))
         .sort((a, b) => b.disc.weight - a.disc.weight);
-      const selected = interleaveItems(due).concat(interleaveItems(extras)).slice(0, Math.max(goal, due.length));
-      startVirtualSession(`Revisão Inteligente (${selected.length} q)`, selected);
+      const selected = interleaveItems(due)
+        .concat(interleaveItems(vdeExtras))
+        .concat(interleaveItems(otherExtras))
+        .slice(0, Math.max(goal, due.length));
+      startVirtualSession(`Revisão + VDE ${vdeToday.name} (${selected.length} q)`, selected);
     };
 
     document.getElementById("btnToggleFilters").onclick = () => {
