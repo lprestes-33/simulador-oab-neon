@@ -1135,6 +1135,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <button class="btn btn-primary" id="btnReviewToday">🧠 Revisar Hoje</button>
+          <button class="btn btn-sm btn-danger" id="btnOpenErrorBook" title="Estudar todas as questões que você errou">📕 Caderno de Erros (0)</button>
           <button class="btn btn-sm btn-magenta" id="btnOpenVdePlan" title="Ver e personalizar o cronograma diário VDE de matérias">📅 Plano VDE</button>
           <button class="btn btn-sm" id="btnToggleFilters">🎛️ Sessão Filtrada</button>
         </div>
@@ -1603,7 +1604,7 @@
         const data = await res.json();
         if (data && Array.isArray(data.questoes)) {
           officialBankData = data.questoes;
-          renderReviewTodayCard();
+          renderLibrary();
         }
       } catch (e) { console.warn("Banco oficial offline não carregado:", e); }
     }
@@ -2258,13 +2259,65 @@
       });
     }
 
+    function getWrongQuestionsBank() {
+      const bank = buildUnifiedBank();
+      return bank
+        .filter(it => it.graded && !it.isHit && !it.q.anulada)
+        .sort((a, b) => {
+          const la = (store.srs[a.qKey]?.lapses || 0), lb = (store.srs[b.qKey]?.lapses || 0);
+          if (lb !== la) return lb - la;
+          return b.disc.weight - a.disc.weight;
+        });
+    }
+
+    function openErrorBookSession() {
+      const wrongs = getWrongQuestionsBank();
+      if (wrongs.length === 0) {
+        showToast("📕 Seu Caderno de Erros está vazio! Nenhuma questão errada pendente.");
+        return;
+      }
+      startVirtualSession(`Caderno de Erros (${wrongs.length} q)`, interleaveItems(wrongs));
+    }
+
+    function exportQuestionListAnki(title, qs) {
+      if (!qs || qs.length === 0) { showToast("Nenhuma questão para exportar."); return; }
+      const tsv = qs.map(q => {
+        const clean = s => String(s || "").replace(/[\t\r\n]+/g, " ").trim();
+        const front = `[${clean(q.disciplina || "OAB")}] ${clean(q.enunciado)}`;
+        const back = `Gabarito: ${q.gabarito || "?"} | ${clean(q.fundamento_legal)} | ${clean(q.comentario_geral)}`;
+        const tag = `OAB::${clean(q.disciplina || "Geral").replace(/\s+/g, "_")}`;
+        return `${front}\t${back}\t${tag}`;
+      }).join("\n");
+      downloadTextFile(`${title}-${todayKey()}.tsv`, "\uFEFF" + tsv, "text/tab-separated-values;charset=utf-8");
+      showToast(`Exportadas ${qs.length} questões para Anki (.tsv)!`);
+    }
+
+    function exportQuestionListMd(title, heading, qs) {
+      if (!qs || qs.length === 0) { showToast("Nenhuma questão para exportar."); return; }
+      let md = `# ${heading}\n\n`;
+      qs.forEach((q, idx) => {
+        md += `## ${idx + 1}. ${q.disciplina || "Geral"} (${q.exame || "OAB"})\n`;
+        md += `**Enunciado:** ${q.enunciado}\n\n`;
+        md += `**Gabarito:** ${q.gabarito || "?"}\n\n`;
+        if (q.fundamento_legal) md += `**Fundamento Legal:** ${q.fundamento_legal}\n\n`;
+        if (q.comentario_geral) md += `**Comentário:** ${q.comentario_geral}\n\n`;
+        md += `---\n\n`;
+      });
+      downloadTextFile(`${title}-${todayKey()}.md`, md, "text/markdown;charset=utf-8");
+      showToast(`Dossiê Markdown (${qs.length} questões) exportado!`);
+    }
+
     function renderReviewTodayCard() {
       const bank = buildUnifiedBank();
       const now = Date.now();
       const dueCount = bank.filter(it => store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now).length;
+      const wrongCount = bank.filter(it => it.graded && !it.isHit && !it.q.anulada).length;
       const readiness = calcOabReadiness(bank);
       const tLog = store.dailyLog[todayKey()] || { done: 0, hits: 0, goal: store.prefs.dailyGoal || 20 };
       const vdeToday = getTodayVdeEntry();
+
+      const btnErr = document.getElementById("btnOpenErrorBook");
+      if (btnErr) btnErr.textContent = `📕 Caderno de Erros (${wrongCount})`;
 
       const rPill = document.getElementById("oabReadinessPill");
       rPill.textContent = readiness.proj80 !== null
@@ -2302,8 +2355,46 @@
       document.getElementById("libraryCount").textContent = `${ids.length} simulado(s)`;
       list.innerHTML = "";
 
+      // Pinned Automatic Error Book ("Caderno de Erros") Card
+      const wrongs = getWrongQuestionsBank();
+      const errByDisc = {};
+      wrongs.forEach(it => { errByDisc[it.disc.label] = (errByDisc[it.disc.label] || 0) + 1; });
+      const topErrPills = Object.entries(errByDisc)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([lbl, n]) => `<span class="pill pill-red">${escapeHtml(lbl)}: ${n}</span>`)
+        .join("");
+
+      const errCard = document.createElement("div");
+      errCard.className = "sim-item";
+      errCard.style.borderColor = wrongs.length > 0 ? "rgba(251, 113, 133, 0.55)" : "var(--border)";
+      errCard.innerHTML = `
+        <div class="sim-item-title" style="color:${wrongs.length > 0 ? "#fda4af" : "var(--green)"};">📕 Caderno de Erros</div>
+        <div class="pill-row">
+          <span class="pill ${wrongs.length > 0 ? "pill-red" : "pill-green"}">${wrongs.length} questão(ões) errada(s)</span>
+          ${topErrPills}
+        </div>
+        <div class="muted" style="font-size:12px;">
+          ${wrongs.length > 0
+            ? "Reúne automaticamente todas as questões que você errou (simulados + banco oficial). Ao acertar, ela sai do caderno."
+            : "Nenhuma questão errada acumulada no momento — ótimo desempenho!"}
+        </div>
+        <div style="display:flex; gap:6px; margin-top:auto; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-danger" id="btnCardErrorBook" ${wrongs.length === 0 ? "disabled" : ""}>▶ Estudar Erros</button>
+          <button class="btn btn-sm" id="btnCardErrorAnki" ${wrongs.length === 0 ? "disabled" : ""} title="Exportar Caderno de Erros para Anki">🗂️ Anki</button>
+          <button class="btn btn-sm" id="btnCardErrorMd" ${wrongs.length === 0 ? "disabled" : ""} title="Exportar Caderno de Erros para NotebookLM">📓 .md</button>
+        </div>
+      `;
+      list.appendChild(errCard);
+      errCard.querySelector("#btnCardErrorBook").onclick = openErrorBookSession;
+      errCard.querySelector("#btnCardErrorAnki").onclick = () => exportQuestionListAnki("oab-caderno-de-erros", wrongs.map(w => w.q));
+      errCard.querySelector("#btnCardErrorMd").onclick = () => exportQuestionListMd("oab-caderno-de-erros", "Caderno de Erros OAB/FGV", wrongs.map(w => w.q));
+
       if (ids.length === 0) {
-        list.innerHTML = `<div class="muted">Nenhum simulado salvo ainda. Cole um JSON do NotebookLM acima ou clique em <strong>Carregar Exemplo Demo</strong>.</div>`;
+        const emptyMsg = document.createElement("div");
+        emptyMsg.className = "muted";
+        emptyMsg.innerHTML = `Nenhum simulado personalizado salvo ainda. Use o <strong>Plano Diário / VDE</strong> acima (1.210 questões oficiais) ou cole um simulado do NotebookLM.`;
+        list.appendChild(emptyMsg);
         return;
       }
 
@@ -3042,6 +3133,8 @@
     };
 
     // Home: Revisar Hoje (Interleaved SM-2 + VDE do dia) & Filtered Session
+    document.getElementById("btnOpenErrorBook").onclick = openErrorBookSession;
+
     document.getElementById("btnOpenVdePlan").onclick = () => {
       renderVdePlanModal();
       document.getElementById("modalVdePlan").classList.remove("hidden");
