@@ -1877,17 +1877,24 @@
     }
 
     function buildUnifiedBank() {
-      const seen = new Set();
+      const seenMap = new Map();
       const items = [];
       const pushList = (simId, qs, prog) => {
         (qs || []).forEach(q => {
           const qKey = normalizeQKey(q);
-          if (seen.has(qKey)) return;
-          seen.add(qKey);
+          if (seenMap.has(qKey)) {
+            // Enrich user-imported question with official VDE day/subtopic tags if missing
+            const existing = seenMap.get(qKey);
+            if ((!existing.q.vde_dias || !existing.q.vde_dias.length) && Array.isArray(q.vde_dias)) {
+              existing.q.vde_dias = q.vde_dias;
+              existing.q.vde_sub = q.vde_sub || {};
+            }
+            return;
+          }
           const ans = prog.answers && prog.answers[q.id];
           const isGraded = !!(prog.finished || (prog.mode === "study" && prog.confirmed && prog.confirmed[q.id]) || (simId === "__official__" && prog.confirmed && prog.confirmed[q.id]));
           const isHit = !!(ans && (q.anulada || ans === q.gabarito));
-          items.push({
+          const item = {
             q,
             qKey,
             simId,
@@ -1898,7 +1905,9 @@
             isHit,
             flagged: !!(prog.flagged && prog.flagged[q.id]),
             sec: (prog.questionSeconds && prog.questionSeconds[q.id]) || 0
-          });
+          };
+          seenMap.set(qKey, item);
+          items.push(item);
         });
       };
       Object.keys(store.simulados).forEach(simId => {
@@ -2237,7 +2246,10 @@
         for (const name of subNames) {
           if (chosen.length >= limit) break;
           if (buckets[name].length > 0) {
-            chosen.push(buckets[name].shift());
+            const picked = buckets[name].shift();
+            // Ensure displayed topic reflects this day's exact subtopic
+            picked.q = Object.assign({}, picked.q, { topico: name });
+            chosen.push(picked);
             counts[name]++;
             progress = true;
           }
