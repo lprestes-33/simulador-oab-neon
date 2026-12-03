@@ -1146,6 +1146,8 @@
           <button class="btn btn-sm" id="btnToggleFilters">🎛️ Sessão Filtrada</button>
         </div>
         <div id="filterSessionWrap" class="filter-panel hidden">
+          <select id="fltVdeDay" class="field-input"><option value="">Qualquer Dia VDE (01–42)</option></select>
+          <select id="fltVdeSub" class="field-input"><option value="">Todos os subtópicos</option></select>
           <select id="fltDisciplina" class="field-input"><option value="">Todas as disciplinas</option></select>
           <select id="fltStatus" class="field-input">
             <option value="all">Todas as questões</option>
@@ -2128,7 +2130,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v31";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v32";
         renderLibrary();
       }
     }
@@ -2282,7 +2284,7 @@
       return { items: chosen, summary };
     }
 
-    function startVdeDaySession(dayNum) {
+    function startVdeDaySession(dayNum, allowedSubtopics = null) {
       const bank = buildUnifiedBank();
       if (Array.isArray(officialVdeSchedule) && officialVdeSchedule.length > 0) {
         const entry = officialVdeSchedule.find(d => d.dia === dayNum);
@@ -2301,17 +2303,27 @@
           saveAndOpenSimSession(simId, `Dia ${String(entry.dia).padStart(2, "0")} — ${entry.titulo}`, items, "fgv");
           return;
         }
-        const dayPool = bank.filter(it => Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(entry.dia));
+        let dayPool = bank.filter(it => Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(entry.dia));
+        const subSet = (Array.isArray(allowedSubtopics) && allowedSubtopics.length > 0) ? new Set(allowedSubtopics) : null;
+        if (subSet) {
+          dayPool = dayPool.filter(it => it.q.vde_sub && subSet.has(it.q.vde_sub[String(entry.dia)]));
+        }
         if (dayPool.length === 0) {
-          showToast(`Nenhuma questão encontrada para o Dia ${entry.dia}.`);
+          showToast(`Nenhuma questão encontrada para os subtópicos selecionados do Dia ${entry.dia}.`);
           return;
         }
         const targetSize = Number(store.prefs.vdeSessionSize ?? 20);
         const balanced = buildBalancedSubtopicDeck(entry.dia, dayPool, targetSize);
         const szTag = targetSize > 0 ? `${balanced.items.length}q` : "todas";
-        const simId = `vde-dia-${String(entry.dia).padStart(2, "0")}-${szTag}`;
+        const subSlug = subSet && subSet.size < (entry.subtopicos || []).length
+          ? "-" + Array.from(subSet).join("-").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 18)
+          : "";
+        const subTitle = subSet && subSet.size < (entry.subtopicos || []).length
+          ? Array.from(subSet).join(" + ")
+          : entry.resumo;
+        const simId = `vde-dia-${String(entry.dia).padStart(2, "0")}-${szTag}${subSlug}`;
         document.getElementById("modalVdePlan").classList.add("hidden");
-        saveAndOpenSimSession(simId, `VDE Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) · ${balanced.items.length}q — ${entry.resumo}`, balanced.items, "study");
+        saveAndOpenSimSession(simId, `VDE Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) · ${balanced.items.length}q — ${subTitle}`, balanced.items, "study");
         if (balanced.summary) showToast(`⚖️ Salvo na Biblioteca! Divisão: ${balanced.summary}`);
         return;
       }
@@ -2383,6 +2395,19 @@
               ? `<span class="pill pill-amber">REVISÃO · ${count} q</span>`
               : `<span class="pill pill-cyan">${count} questões</span>`;
 
+        const subCounts = {};
+        if (entry.tipo === "estudo" || entry.tipo === "revisao") {
+          bank.forEach(it => {
+            const s = it.q.vde_sub && it.q.vde_sub[String(entry.dia)];
+            if (s) subCounts[s] = (subCounts[s] || 0) + 1;
+          });
+        }
+        const subChipsHtml = (entry.subtopicos && entry.subtopicos.length > 0 && entry.tipo !== "simulado" && entry.tipo !== "dayoff")
+          ? `<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:2px;">` +
+              entry.subtopicos.map(s => `<button type="button" class="chip-btn active" style="min-height:26px; padding:3px 8px; font-size:11px;" data-sub-toggle="${entry.dia}" data-sub-name="${escapeHtml(s)}" title="Clique para marcar/desmarcar este subtópico">☑ ${escapeHtml(s)} (${subCounts[s] || 0})</button>`).join("") +
+            `</div>`
+          : "";
+
         const row = document.createElement("div");
         row.style.cssText = `padding:10px 12px; border-radius:10px; border:1px solid ${isToday ? "var(--cyan)" : "var(--border)"}; background:${isToday ? "rgba(56,189,248,0.10)" : "rgba(255,255,255,0.02)"}; display:flex; flex-direction:column; gap:6px;`;
         row.innerHTML = `
@@ -2399,11 +2424,29 @@
             </div>
           </div>
           <div class="muted" style="font-size:12px; line-height:1.45;">${escapeHtml(entry.titulo)}</div>
+          ${subChipsHtml}
         `;
         list.appendChild(row);
       });
 
-      list.querySelectorAll("[data-vde-run]").forEach(b => b.onclick = () => startVdeDaySession(Number(b.dataset.vdeRun)));
+      list.querySelectorAll("[data-sub-toggle]").forEach(btn => {
+        btn.onclick = () => {
+          btn.classList.toggle("active");
+          const on = btn.classList.contains("active");
+          btn.textContent = btn.textContent.replace(/^[☑☐]/, on ? "☑" : "☐");
+        };
+      });
+
+      list.querySelectorAll("[data-vde-run]").forEach(b => b.onclick = () => {
+        const dia = Number(b.dataset.vdeRun);
+        const subBtns = [...list.querySelectorAll(`[data-sub-toggle="${dia}"]`)];
+        const chosenSubs = subBtns.length ? subBtns.filter(x => x.classList.contains("active")).map(x => x.dataset.subName) : null;
+        if (subBtns.length && chosenSubs.length === 0) {
+          showToast("Selecione pelo menos 1 subtópico deste dia.");
+          return;
+        }
+        startVdeDaySession(dia, chosenSubs);
+      });
       list.querySelectorAll("[data-vde-prompt]").forEach(b => {
         b.onclick = async () => {
           const entry = officialVdeSchedule.find(p => p.dia === Number(b.dataset.vdePrompt));
@@ -2541,6 +2584,31 @@
       const szLabel = sz > 0 ? `${sz} q` : "Todas";
       btnRev.textContent = dueCount > 0 ? `🧠 Revisar Hoje (${szLabel} · ${dueCount} venc.)` : `🧠 Treinar Hoje (${szLabel})`;
       btnRev.disabled = bank.length === 0;
+
+      const daySel = document.getElementById("fltVdeDay");
+      const subSel = document.getElementById("fltVdeSub");
+      if (daySel && Array.isArray(officialVdeSchedule)) {
+        const curDay = daySel.value;
+        daySel.innerHTML = `<option value="">Qualquer Dia VDE (01–42)</option>` +
+          officialVdeSchedule
+            .filter(d => d.tipo === "estudo" || d.tipo === "revisao")
+            .map(d => `<option value="${d.dia}">Dia ${String(d.dia).padStart(2, "0")} (${d.data}) — ${escapeHtml(d.resumo.slice(0, 38))}</option>`)
+            .join("");
+        daySel.value = curDay;
+        const refreshSubs = () => {
+          if (!subSel) return;
+          const dNum = Number(daySel.value);
+          const entry = officialVdeSchedule.find(x => x.dia === dNum);
+          if (!entry || !entry.subtopicos || !entry.subtopicos.length) {
+            subSel.innerHTML = `<option value="">Todos os subtópicos</option>`;
+            return;
+          }
+          subSel.innerHTML = `<option value="">Todos os subtópicos do Dia ${String(dNum).padStart(2, "0")}</option>` +
+            entry.subtopicos.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+        };
+        daySel.onchange = refreshSubs;
+        refreshSubs();
+      }
 
       const discSel = document.getElementById("fltDisciplina");
       if (discSel) {
@@ -3375,11 +3443,15 @@
 
     document.getElementById("btnStartFiltered").onclick = () => {
       const bank = buildUnifiedBank();
+      const vdeDay = Number(document.getElementById("fltVdeDay")?.value || 0);
+      const vdeSub = document.getElementById("fltVdeSub")?.value || "";
       const disc = document.getElementById("fltDisciplina").value;
       const status = document.getElementById("fltStatus").value;
       const order = document.getElementById("fltOrder").value;
       const now = Date.now();
       let items = bank.filter(it => {
+        if (vdeDay && !(Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(vdeDay))) return false;
+        if (vdeDay && vdeSub && (!it.q.vde_sub || it.q.vde_sub[String(vdeDay)] !== vdeSub)) return false;
         if (disc && it.disc.key !== disc) return false;
         if (status === "due") return !!(store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now);
         if (status === "wrong") return it.graded && !it.isHit;
@@ -3388,9 +3460,19 @@
         if (status === "flagged") return it.flagged;
         return true;
       });
-      if (order === "interleaved") items = interleaveItems(items);
-      const fltId = `filtro-${disc || "todas"}-${status}-${Date.now().toString().slice(-4)}`;
-      saveAndOpenSimSession(fltId, `Sessão Filtrada (${items.length} q)`, items, "study");
+      const targetSize = Number(store.prefs.vdeSessionSize ?? 20);
+      if (vdeDay && !vdeSub) {
+        const balanced = buildBalancedSubtopicDeck(vdeDay, items, targetSize);
+        items = balanced.items;
+      } else {
+        if (order === "interleaved") items = interleaveItems(items);
+        if (targetSize > 0) items = items.slice(0, targetSize);
+      }
+      const label = vdeDay
+        ? `Dia ${String(vdeDay).padStart(2, "0")}${vdeSub ? " · " + vdeSub : ""} (${items.length} q)`
+        : `Sessão Filtrada (${items.length} q)`;
+      const fltId = `filtro-${vdeDay || disc || "todas"}-${status}-${Date.now().toString().slice(-4)}`;
+      saveAndOpenSimSession(fltId, label, items, "study");
     };
 
     // Report Exports: Anki (.tsv) & NotebookLM (.md)
