@@ -2292,19 +2292,53 @@
       showToast(`Exportadas ${qs.length} questões para Anki (.tsv)!`);
     }
 
-    function exportQuestionListMd(title, heading, qs) {
-      if (!qs || qs.length === 0) { showToast("Nenhuma questão para exportar."); return; }
+    function buildMarkdownFromQuestions(heading, qs) {
       let md = `# ${heading}\n\n`;
       qs.forEach((q, idx) => {
-        md += `## ${idx + 1}. ${q.disciplina || "Geral"} (${q.exame || "OAB"})\n`;
+        md += `## ${idx + 1}. ${q.disciplina || "Geral"} (${q.exame || "OAB"}${q.numero_original ? " · Q." + q.numero_original : ""})\n\n`;
         md += `**Enunciado:** ${q.enunciado}\n\n`;
-        md += `**Gabarito:** ${q.gabarito || "?"}\n\n`;
+        if (q.alternativas) {
+          ["A", "B", "C", "D"].forEach(l => {
+            if (q.alternativas[l] !== undefined) md += `- **(${l})** ${q.alternativas[l]}\n`;
+          });
+          md += `\n`;
+        }
+        md += `**Gabarito Oficial:** ${q.anulada ? "ANULADA FGV" : (q.gabarito || "?")}\n\n`;
+        if (q.desatualizada_alerta) md += `> ⚠️ **Atenção Legislativa:** ${q.desatualizada_alerta}\n\n`;
         if (q.fundamento_legal) md += `**Fundamento Legal:** ${q.fundamento_legal}\n\n`;
         if (q.comentario_geral) md += `**Comentário:** ${q.comentario_geral}\n\n`;
         md += `---\n\n`;
       });
+      return md;
+    }
+
+    function exportQuestionListMd(title, heading, qs) {
+      if (!qs || qs.length === 0) { showToast("Nenhuma questão para exportar."); return; }
+      const md = buildMarkdownFromQuestions(heading, qs);
       downloadTextFile(`${title}-${todayKey()}.md`, md, "text/markdown;charset=utf-8");
       showToast(`Dossiê Markdown (${qs.length} questões) exportado!`);
+    }
+
+    async function copyQuestionListMd(heading, qs) {
+      if (!qs || qs.length === 0) { showToast("Nenhuma questão no Caderno de Erros para copiar."); return; }
+      const md = buildMarkdownFromQuestions(heading, qs);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(md);
+        } else {
+          throw new Error("fallback");
+        }
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = md;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      showToast(`📋 Caderno de Erros (.md) copiado para a área de transferência! (${qs.length} questões)`);
     }
 
     function renderReviewTodayCard() {
@@ -2381,12 +2415,14 @@
         </div>
         <div style="display:flex; gap:6px; margin-top:auto; flex-wrap:wrap;">
           <button class="btn btn-sm btn-danger" id="btnCardErrorBook" ${wrongs.length === 0 ? "disabled" : ""}>▶ Estudar Erros</button>
+          <button class="btn btn-sm btn-primary" id="btnCardErrorCopyMd" ${wrongs.length === 0 ? "disabled" : ""} title="Copiar Caderno de Erros em Markdown (.md) para a área de transferência">📋 Copiar .md</button>
+          <button class="btn btn-sm" id="btnCardErrorMd" ${wrongs.length === 0 ? "disabled" : ""} title="Baixar arquivo Markdown (.md)">📓 Baixar .md</button>
           <button class="btn btn-sm" id="btnCardErrorAnki" ${wrongs.length === 0 ? "disabled" : ""} title="Exportar Caderno de Erros para Anki">🗂️ Anki</button>
-          <button class="btn btn-sm" id="btnCardErrorMd" ${wrongs.length === 0 ? "disabled" : ""} title="Exportar Caderno de Erros para NotebookLM">📓 .md</button>
         </div>
       `;
       list.appendChild(errCard);
       errCard.querySelector("#btnCardErrorBook").onclick = openErrorBookSession;
+      errCard.querySelector("#btnCardErrorCopyMd").onclick = () => copyQuestionListMd("Caderno de Erros OAB/FGV", wrongs.map(w => w.q));
       errCard.querySelector("#btnCardErrorAnki").onclick = () => exportQuestionListAnki("oab-caderno-de-erros", wrongs.map(w => w.q));
       errCard.querySelector("#btnCardErrorMd").onclick = () => exportQuestionListMd("oab-caderno-de-erros", "Caderno de Erros OAB/FGV", wrongs.map(w => w.q));
 
