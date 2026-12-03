@@ -1145,6 +1145,7 @@
             <option value="due">Vencidas (SM-2)</option>
             <option value="wrong">Erradas</option>
             <option value="unanswered">Inéditas (não respondidas)</option>
+            <option value="updated_only">✅ Sem alerta de lei alterada</option>
             <option value="flagged">Marcadas p/ revisão</option>
           </select>
           <select id="fltOrder" class="field-input">
@@ -2384,6 +2385,7 @@
       if (q.disciplina) pills.push(`<span class="pill pill-magenta">${escapeHtml(q.disciplina)}</span>`);
       if (q.topico) pills.push(`<span class="pill">${escapeHtml(q.topico)}</span>`);
       if (q.anulada) pills.push(`<span class="pill pill-amber">ANULADA FGV</span>`);
+      if (q.desatualizada_alerta) pills.push(`<span class="pill pill-amber" title="${escapeHtml(q.desatualizada_alerta)}">⚠️ Lei Alterada</span>`);
       document.getElementById("qMetaPills").innerHTML = pills.join("");
 
       const flagBtn = document.getElementById("btnFlag");
@@ -2484,6 +2486,9 @@
         }
         if (q.fundamento_legal) {
           html += `<div class="feedback-law"><strong>Fundamento Legal / Jurisprudência:</strong> ${escapeHtml(q.fundamento_legal)}</div>`;
+        }
+        if (q.desatualizada_alerta) {
+          html += `<div class="feedback-law" style="border-left-color:var(--amber); background:rgba(251,191,36,0.10); color:#fde68a;"><strong>⚠️ Atenção — Atualização Legislativa:</strong> ${escapeHtml(q.desatualizada_alerta)}</div>`;
         }
         if (q.comentarios_alternativas && typeof q.comentarios_alternativas === "object") {
           html += `<div class="alt-comments">`;
@@ -3078,6 +3083,7 @@
         if (status === "due") return !!(store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now);
         if (status === "wrong") return it.graded && !it.isHit;
         if (status === "unanswered") return !it.answered;
+        if (status === "updated_only") return !it.q.desatualizada_alerta;
         if (status === "flagged") return it.flagged;
         return true;
       });
