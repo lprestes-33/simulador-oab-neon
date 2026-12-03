@@ -1,17 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#060811"/>
-      <stop offset="100%" stop-color="#121831"/>
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#172038"/>
     </linearGradient>
-    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#00f0ff"/>
-      <stop offset="55%" stop-color="#8b5cf6"/>
-      <stop offset="100%" stop-color="#ff2bd6"/>
+    <radialGradient id="glow" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#818cf8" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#090d16" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="url(#neon)" stroke-width="16"/>
-  <text x="256" y="255" text-anchor="middle" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="900" font-size="150" fill="url(#neon)">OAB</text>
-  <text x="256" y="365" text-anchor="middle" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="800" font-size="78" fill="#eef3ff" letter-spacing="6">48º EOU</text>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="url(#accent)" stroke-width="10" stroke-opacity="0.75"/>
+  <!-- Minimalist Shield -->
+  <path d="M256 78 L382 124 V246 C382 326 328 386 256 418 C184 386 130 326 130 246 V124 Z" fill="rgba(15,23,42,0.75)" stroke="url(#accent)" stroke-width="8"/>
+  <!-- Scales of Justice -->
+  <g stroke="url(#gold)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <line x1="256" y1="132" x2="256" y2="270"/>
+    <line x1="184" y1="168" x2="328" y2="168"/>
+    <line x1="220" y1="270" x2="292" y2="270"/>
+    <path d="M184 168 L160 226 H208 Z" fill="rgba(251,191,36,0.16)"/>
+    <path d="M328 168 L304 226 H352 Z" fill="rgba(251,191,36,0.16)"/>
+    <circle cx="256" cy="132" r="9" fill="#fde68a"/>
+  </g>
+  <!-- Crisp OAB Typography -->
+  <text x="256" y="366" text-anchor="middle" font-family="Segoe UI, Inter, Roboto, Arial, sans-serif" font-weight="900" font-size="96" letter-spacing="6" fill="#eef3ff">OAB</text>
 </svg>
