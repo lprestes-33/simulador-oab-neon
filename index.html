@@ -2060,13 +2060,36 @@
       openSim("__virtual__");
     }
 
+    function saveAndOpenSimSession(simId, title, items, mode = "study") {
+      if (!items || items.length === 0) {
+        showToast("Nenhuma questão encontrada para esta sessão.");
+        return false;
+      }
+      if (store.simulados[simId]) {
+        openSim(simId);
+        return true;
+      }
+      const cloned = items.map(it => {
+        const copy = Object.assign({}, it.q);
+        copy.__ptr = { simId: it.simId, qId: it.qId, qKey: it.qKey };
+        return copy;
+      });
+      const rec = createSimRecord({ simulado_id: simId, titulo: title, questoes: cloned });
+      rec.progress.mode = mode;
+      store.simulados[simId] = rec;
+      saveStore();
+      openSim(simId);
+      return true;
+    }
+
     function mirrorVirtualField(q, field, value) {
-      if (activeSimId !== "__virtual__" || !q || !q.__ptr) return;
+      if (!q || !q.__ptr) return;
       if (q.__ptr.simId === "__official__") {
         if (!store.officialProgress[field]) store.officialProgress[field] = {};
         store.officialProgress[field][q.__ptr.qId] = value;
         return;
       }
+      if (q.__ptr.simId === activeSimId) return;
       const orig = store.simulados[q.__ptr.simId];
       if (!orig || !orig.progress) return;
       if (!orig.progress[field]) orig.progress[field] = {};
@@ -2270,15 +2293,12 @@
         }
         let items = [];
         if (entry.tipo === "simulado") {
+          const simId = `vde-simulado-dia-${String(entry.dia).padStart(2, "0")}`;
           const unans = bank.filter(it => !it.answered);
           const pool = unans.length >= 80 ? unans : bank;
           items = interleaveItems(pool).slice(0, 80);
           document.getElementById("modalVdePlan").classList.add("hidden");
-          startVirtualSession(`Dia ${String(entry.dia).padStart(2, "0")} — ${entry.titulo}`, items);
-          if (virtualSimRecord) {
-            virtualSimRecord.progress.mode = "fgv";
-            renderQuestion();
-          }
+          saveAndOpenSimSession(simId, `Dia ${String(entry.dia).padStart(2, "0")} — ${entry.titulo}`, items, "fgv");
           return;
         }
         const dayPool = bank.filter(it => Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(entry.dia));
@@ -2288,9 +2308,11 @@
         }
         const targetSize = Number(store.prefs.vdeSessionSize ?? 20);
         const balanced = buildBalancedSubtopicDeck(entry.dia, dayPool, targetSize);
+        const szTag = targetSize > 0 ? `${balanced.items.length}q` : "todas";
+        const simId = `vde-dia-${String(entry.dia).padStart(2, "0")}-${szTag}`;
         document.getElementById("modalVdePlan").classList.add("hidden");
-        startVirtualSession(`VDE Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) · ${balanced.items.length}q`, balanced.items);
-        if (balanced.summary) showToast(`⚖️ Divisão: ${balanced.summary}`);
+        saveAndOpenSimSession(simId, `VDE Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) · ${balanced.items.length}q — ${entry.resumo}`, balanced.items, "study");
+        if (balanced.summary) showToast(`⚖️ Salvo na Biblioteca! Divisão: ${balanced.summary}`);
         return;
       }
       showToast("Carregando cronograma VDE...");
@@ -3367,7 +3389,8 @@
         return true;
       });
       if (order === "interleaved") items = interleaveItems(items);
-      startVirtualSession(`Sessão Filtrada (${items.length} q)`, items);
+      const fltId = `filtro-${disc || "todas"}-${status}-${Date.now().toString().slice(-4)}`;
+      saveAndOpenSimSession(fltId, `Sessão Filtrada (${items.length} q)`, items, "study");
     };
 
     // Report Exports: Anki (.tsv) & NotebookLM (.md)
