@@ -2128,7 +2128,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v31";
         renderLibrary();
       }
     }
@@ -3366,7 +3366,7 @@
       const extras = bank.filter(it => !it.answered);
       const pool = interleaveItems(due).concat(interleaveItems(extras));
       const selected = targetSize > 0 ? pool.slice(0, targetSize) : pool;
-      startVirtualSession(`Revisão Inteligente (${selected.length} q)`, selected);
+      saveAndOpenSimSession(`revisao-${todayKey()}-${selected.length}q`, `Revisão Inteligente (${selected.length} q)`, selected, "study");
     };
 
     document.getElementById("btnToggleFilters").onclick = () => {

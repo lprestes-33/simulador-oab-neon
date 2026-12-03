@@ -1,4 +1,4 @@
-const CACHE_NAME = "oab48-neon-pwa-v30";
+const CACHE_NAME = "oab48-neon-pwa-v31";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -12,7 +12,6 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       cache.addAll(APP_SHELL).then(() => {
-        // Non-blocking warm cache for the 1.9MB official question bank
         cache.add("./oab_vde_db.json").catch(() => {});
       })
     ).then(() => self.skipWaiting())
@@ -39,6 +38,29 @@ self.addEventListener("fetch", (event) => {
   if (url.hostname === "api.github.com" || event.request.method !== "GET") {
     return;
   }
+  const isNetworkFirst =
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith("index.html") ||
+    url.pathname.endsWith("oab_vde_db.json");
+
+  if (isNetworkFirst) {
+    // Network-First for app HTML and question DB so updates apply immediately on reload
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200 && url.origin === self.location.origin) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Cache-First for static icons/manifest
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)
