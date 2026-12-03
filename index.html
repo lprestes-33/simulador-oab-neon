@@ -1604,6 +1604,7 @@
         if (!s.officialProgress[k] || typeof s.officialProgress[k] !== "object") s.officialProgress[k] = {};
       });
       if (!s.srs || typeof s.srs !== "object") s.srs = {};
+      if (!s.deletedSimulados || typeof s.deletedSimulados !== "object") s.deletedSimulados = {};
       if (!s.dailyLog || typeof s.dailyLog !== "object") s.dailyLog = {};
       if (!s.prefs || typeof s.prefs !== "object") s.prefs = { xrayEnabled: true, dailyGoal: 20, vdeSessionSize: 20 };
       if (s.prefs.xrayEnabled === undefined) s.prefs.xrayEnabled = true;
@@ -2071,6 +2072,7 @@
         openSim(simId);
         return true;
       }
+      if (store.deletedSimulados) delete store.deletedSimulados[simId];
       const cloned = items.map(it => {
         const copy = Object.assign({}, it.q);
         copy.__ptr = { simId: it.simId, qId: it.qId, qKey: it.qKey };
@@ -2130,7 +2132,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v32";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v33";
         renderLibrary();
       }
     }
@@ -2706,7 +2708,9 @@
       list.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openSim(b.dataset.open));
       list.querySelectorAll("[data-report]").forEach(b => b.onclick = () => { activeSimId = b.dataset.report; renderReport(); setView("report"); });
       list.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
-        if (confirm("Remover este simulado da biblioteca local?")) {
+        if (confirm("Remover este simulado da biblioteca e da sincronização?")) {
+          store.deletedSimulados = store.deletedSimulados || {};
+          store.deletedSimulados[b.dataset.del] = new Date().toISOString();
           delete store.simulados[b.dataset.del];
           saveStore();
           renderLibrary();
@@ -3356,7 +3360,11 @@
       }
 
       if (qs.length === 0) {
-        if (activeSimId !== "__virtual__") delete store.simulados[activeSimId];
+        if (activeSimId !== "__virtual__") {
+          store.deletedSimulados = store.deletedSimulados || {};
+          store.deletedSimulados[activeSimId] = new Date().toISOString();
+          delete store.simulados[activeSimId];
+        }
         else virtualSimRecord = null;
         activeSimId = null;
         saveStore();
@@ -3757,7 +3765,17 @@
     }
 
     function mergeStores(localStore, remoteStore) {
-      const merged = { simulados: {} };
+      const merged = { simulados: {}, deletedSimulados: {} };
+      const allDel = new Set([
+        ...Object.keys(localStore?.deletedSimulados || {}),
+        ...Object.keys(remoteStore?.deletedSimulados || {})
+      ]);
+      allDel.forEach(id => {
+        const lt = Date.parse(localStore?.deletedSimulados?.[id] || 0) || 0;
+        const rt = Date.parse(remoteStore?.deletedSimulados?.[id] || 0) || 0;
+        if (lt || rt) merged.deletedSimulados[id] = new Date(Math.max(lt, rt)).toISOString();
+      });
+
       const allIds = new Set([
         ...Object.keys(localStore?.simulados || {}),
         ...Object.keys(remoteStore?.simulados || {})
@@ -3765,10 +3783,14 @@
       allIds.forEach(id => {
         const loc = localStore?.simulados?.[id];
         const rem = remoteStore?.simulados?.[id];
+        const delTime = Date.parse(merged.deletedSimulados[id] || 0) || 0;
+        const locTime = loc ? (Date.parse(loc.progress?.updatedAt || 0) || 0) : 0;
+        const remTime = rem ? (Date.parse(rem.progress?.updatedAt || 0) || 0) : 0;
+        const maxAlive = Math.max(locTime, remTime);
+        // Tombstone wins if deletion is newer than (or equal to) last update
+        if (delTime && delTime >= maxAlive) return;
         if (loc && !rem) { merged.simulados[id] = loc; return; }
         if (rem && !loc) { merged.simulados[id] = rem; return; }
-        const locTime = Date.parse(loc.progress?.updatedAt || 0) || 0;
-        const remTime = Date.parse(rem.progress?.updatedAt || 0) || 0;
         // Prefer whichever has more recent updatedAt; merge question banks if sizes differ
         const winner = remTime > locTime ? rem : loc;
         const loser = remTime > locTime ? loc : rem;
