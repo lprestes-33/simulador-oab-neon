@@ -1582,8 +1582,11 @@
       if (!s || typeof s !== "object") s = { simulados: {} };
       if (!s.simulados || typeof s.simulados !== "object") s.simulados = {};
       if (!s.officialProgress || typeof s.officialProgress !== "object") {
-        s.officialProgress = { answers: {}, confirmed: {}, eliminated: {}, flagged: {}, errorCause: {}, confidence: {}, questionSeconds: {} };
+        s.officialProgress = {};
       }
+      ["answers", "confirmed", "eliminated", "flagged", "errorCause", "confidence", "questionSeconds", "hiddenIds"].forEach(k => {
+        if (!s.officialProgress[k] || typeof s.officialProgress[k] !== "object") s.officialProgress[k] = {};
+      });
       if (!s.srs || typeof s.srs !== "object") s.srs = {};
       if (!s.dailyLog || typeof s.dailyLog !== "object") s.dailyLog = {};
       if (!s.prefs || typeof s.prefs !== "object") s.prefs = { xrayEnabled: true, dailyGoal: 20 };
@@ -1823,13 +1826,13 @@
     const OAB_DISCIPLINE_WEIGHTS = [
       { key: "etica", label: "Ética Profissional", weight: 8, rx: /etica|estatuto|oab/i },
       { key: "constitucional", label: "Direito Constitucional", weight: 6, rx: /constitucional/i },
-      { key: "civil", label: "Direito Civil", weight: 6, rx: /^direito civil$|\bcivil\b(?!.*process)/i },
       { key: "processo_civil", label: "Processo Civil", weight: 6, rx: /process.*civil|cpc/i },
-      { key: "penal", label: "Direito Penal", weight: 6, rx: /penal(?!.*process)/i },
+      { key: "civil", label: "Direito Civil", weight: 6, rx: /^direito civil$|\bcivil\b/i },
       { key: "processo_penal", label: "Processo Penal", weight: 6, rx: /process.*penal|cpp/i },
+      { key: "penal", label: "Direito Penal", weight: 6, rx: /\bpenal\b/i },
       { key: "administrativo", label: "Direito Administrativo", weight: 5, rx: /administrativo/i },
-      { key: "trabalho", label: "Direito do Trabalho", weight: 5, rx: /trabalho(?!.*process)/i },
       { key: "processo_trabalho", label: "Processo do Trabalho", weight: 5, rx: /process.*trabalho/i },
+      { key: "trabalho", label: "Direito do Trabalho", weight: 5, rx: /\btrabalho\b/i },
       { key: "tributario", label: "Direito Tributário", weight: 5, rx: /tribut/i },
       { key: "empresarial", label: "Direito Empresarial", weight: 4, rx: /empresarial|comercial/i },
       { key: "consumidor", label: "Direito do Consumidor", weight: 2, rx: /consumidor/i },
@@ -1887,7 +1890,8 @@
         pushList(simId, rec && rec.data && rec.data.questoes, (rec && rec.progress) || {});
       });
       if (Array.isArray(officialBankData)) {
-        pushList("__official__", officialBankData, store.officialProgress || {});
+        const hiddenMap = (store.officialProgress && store.officialProgress.hiddenIds) || {};
+        pushList("__official__", officialBankData.filter(q => !hiddenMap[q.id]), store.officialProgress || {});
       }
       return items;
     }
@@ -2099,10 +2103,14 @@
           if (q) {
             rec.progress.questionSeconds[q.id] = (rec.progress.questionSeconds[q.id] || 0) + delta;
             if (activeSimId === "__virtual__" && q.__ptr) {
-              const orig = store.simulados[q.__ptr.simId];
-              if (orig && orig.progress) {
-                orig.progress.totalSeconds += delta;
-                orig.progress.questionSeconds[q.__ptr.qId] = (orig.progress.questionSeconds[q.__ptr.qId] || 0) + delta;
+              if (q.__ptr.simId === "__official__") {
+                store.officialProgress.questionSeconds[q.__ptr.qId] = (store.officialProgress.questionSeconds[q.__ptr.qId] || 0) + delta;
+              } else {
+                const orig = store.simulados[q.__ptr.simId];
+                if (orig && orig.progress) {
+                  orig.progress.totalSeconds += delta;
+                  orig.progress.questionSeconds[q.__ptr.qId] = (orig.progress.questionSeconds[q.__ptr.qId] || 0) + delta;
+                }
               }
             }
           }
@@ -2965,11 +2973,16 @@
       rec.progress.updatedAt = new Date().toISOString();
 
       if (activeSimId === "__virtual__" && q.__ptr) {
-        const orig = store.simulados[q.__ptr.simId];
-        if (orig && orig.data && Array.isArray(orig.data.questoes)) {
-          const oIdx = orig.data.questoes.findIndex(item => item.id === q.__ptr.qId);
-          if (oIdx !== -1) orig.data.questoes.splice(oIdx, 1);
-          if (orig.data.questoes.length === 0) delete store.simulados[q.__ptr.simId];
+        if (q.__ptr.simId === "__official__") {
+          store.officialProgress.hiddenIds = store.officialProgress.hiddenIds || {};
+          store.officialProgress.hiddenIds[q.__ptr.qId] = true;
+        } else {
+          const orig = store.simulados[q.__ptr.simId];
+          if (orig && orig.data && Array.isArray(orig.data.questoes)) {
+            const oIdx = orig.data.questoes.findIndex(item => item.id === q.__ptr.qId);
+            if (oIdx !== -1) orig.data.questoes.splice(oIdx, 1);
+            if (orig.data.questoes.length === 0) delete store.simulados[q.__ptr.simId];
+          }
         }
       }
 
@@ -3442,6 +3455,11 @@
         merged.srs = Object.assign({}, remoteStore.srs || {}, store.srs || {});
         merged.dailyLog = Object.assign({}, remoteStore.dailyLog || {}, store.dailyLog || {});
         merged.prefs = Object.assign({}, remoteStore.prefs || {}, store.prefs || {});
+        if (Array.isArray(store.vdePlan) && store.vdePlan.length === 7) merged.vdePlan = store.vdePlan;
+        else if (Array.isArray(remoteStore.vdePlan) && remoteStore.vdePlan.length === 7) merged.vdePlan = remoteStore.vdePlan;
+        ["answers", "confirmed", "eliminated", "flagged", "errorCause", "confidence", "questionSeconds", "hiddenIds"].forEach(k => {
+          merged.officialProgress[k] = Object.assign({}, (remoteStore.officialProgress && remoteStore.officialProgress[k]) || {}, (store.officialProgress && store.officialProgress[k]) || {});
+        });
         store = merged;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
 
