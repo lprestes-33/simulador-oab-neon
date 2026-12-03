@@ -2249,7 +2249,7 @@
       document.getElementById("qStem").innerHTML = highlightFgvXray(escapeHtml(q.enunciado || ""));
 
       const selected = prog.answers[q.id] || null;
-      const showFeedback = prog.finished || (prog.mode === "study" && !!prog.confirmed[q.id]);
+      const showFeedback = (prog.finished && !!selected) || (prog.mode === "study" && !!prog.confirmed[q.id]);
       const elimMap = prog.eliminated[q.id] || {};
 
       // Options
@@ -2423,7 +2423,7 @@
         if (i === idx) dot.classList.add("current");
         if (prog.flagged[item.id]) dot.classList.add("flagged");
         const ans = prog.answers[item.id];
-        const graded = prog.finished || (prog.mode === "study" && prog.confirmed[item.id]);
+        const graded = (prog.finished && !!ans) || (prog.mode === "study" && !!prog.confirmed[item.id]);
         if (graded && ans) {
           dot.classList.add((item.anulada || ans === item.gabarito) ? "right" : "wrong");
         } else if (ans) {
@@ -2465,11 +2465,13 @@
 
     let activeReportFilter = null; // { type: "disc"|"quad", value, label }
 
-    function renderReport() {
+    function renderReport(markFinished = false) {
       const rec = getActiveSimRecord();
       if (!rec) return;
-      rec.progress.finished = true;
-      saveStore();
+      if (markFinished) {
+        rec.progress.finished = true;
+        saveStore();
+      }
 
       const qs = rec.data.questoes;
       const st = getStats(rec);
@@ -2861,7 +2863,7 @@
 
     document.getElementById("btnFinishExam").onclick = () => {
       activeReportFilter = null;
-      renderReport();
+      renderReport(true);
       setView("report");
     };
 
