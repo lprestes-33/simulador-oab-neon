@@ -3338,9 +3338,21 @@
           const imported = JSON.parse(r.result);
           if (!imported || !imported.simulados) throw new Error("Arquivo de backup inválido.");
           Object.assign(store.simulados, imported.simulados);
+          ensureStoreShape(store);
+          if (imported.srs && typeof imported.srs === "object") Object.assign(store.srs, imported.srs);
+          if (imported.dailyLog && typeof imported.dailyLog === "object") Object.assign(store.dailyLog, imported.dailyLog);
+          if (imported.prefs && typeof imported.prefs === "object") Object.assign(store.prefs, imported.prefs);
+          if (Array.isArray(imported.vdePlan) && imported.vdePlan.length === 7) store.vdePlan = imported.vdePlan;
+          if (imported.officialProgress && typeof imported.officialProgress === "object") {
+            ["answers", "confirmed", "eliminated", "flagged", "errorCause", "confidence", "questionSeconds", "hiddenIds"].forEach(k => {
+              if (imported.officialProgress[k] && typeof imported.officialProgress[k] === "object") {
+                Object.assign(store.officialProgress[k], imported.officialProgress[k]);
+              }
+            });
+          }
           saveStore();
           renderLibrary();
-          showToast("Backup importado e mesclado com sucesso!");
+          showToast("Backup completo importado e mesclado com sucesso!");
         } catch (err) {
           alert("Erro ao importar backup:\n" + err.message);
         }
@@ -3567,7 +3579,7 @@
         if (!silent) showToast("Sincronizado na nuvem com sucesso!");
         // Refresh current view silently
         if (!document.getElementById("viewHome").classList.contains("hidden")) renderLibrary();
-        else if (!document.getElementById("viewQuiz").classList.contains("hidden") && activeSimId && store.simulados[activeSimId]) renderQuestion();
+        else if (!document.getElementById("viewQuiz").classList.contains("hidden") && getActiveSimRecord()) renderQuestion();
       } catch (err) {
         console.error(err);
         setSyncState("error", "Sync: Erro");

@@ -1,8 +1,7 @@
-const CACHE_NAME = "oab48-neon-pwa-v22";
+const CACHE_NAME = "oab48-neon-pwa-v23";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./oab_vde_db.json",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",
@@ -11,7 +10,12 @@ const APP_SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(APP_SHELL).then(() => {
+        // Non-blocking warm cache for the 1.9MB official question bank
+        cache.add("./oab_vde_db.json").catch(() => {});
+      })
+    ).then(() => self.skipWaiting())
   );
 });
 
