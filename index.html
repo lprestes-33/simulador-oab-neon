@@ -1134,6 +1134,12 @@
           </div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="homeSessionSize" class="field-input" style="width:auto; padding:6px 10px; font-size:12.5px;" title="Quantidade de questões com distribuição igualitária por subtópico">
+            <option value="20">20 questões</option>
+            <option value="30">30 questões</option>
+            <option value="40">40 questões</option>
+            <option value="0">Todas do dia</option>
+          </select>
           <button class="btn btn-primary" id="btnReviewToday">🧠 Revisar Hoje</button>
           <button class="btn btn-sm btn-danger" id="btnOpenErrorBook" title="Estudar todas as questões que você errou">📕 Caderno de Erros (0)</button>
           <button class="btn btn-sm btn-magenta" id="btnOpenVdePlan" title="Ver e personalizar o cronograma diário VDE de matérias">📅 Plano VDE</button>
@@ -1415,7 +1421,14 @@
       <p class="muted" style="margin-top:0; font-size:12.5px;">
         Todas as questões do banco (1.210 oficiais OAB/FGV) estão organizadas automaticamente pelos <strong>temas exatos de cada dia</strong> (29/11 a 09/01).
       </p>
-      <div id="vdeWeekTabs" style="display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px;"></div>
+      <div id="vdeWeekTabs" style="display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 8px;"></div>
+      <div id="vdeSizeBar" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+        <span class="muted" style="font-size:12px; font-weight:700;">⚖️ Qtd por sessão (divisão igualitária por subtópico):</span>
+        <button class="btn btn-sm" data-vde-size="20">20 q</button>
+        <button class="btn btn-sm" data-vde-size="30">30 q</button>
+        <button class="btn btn-sm" data-vde-size="40">40 q</button>
+        <button class="btn btn-sm" data-vde-size="0">Todas</button>
+      </div>
       <div id="vdePlanList" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
   </div>
@@ -1590,9 +1603,10 @@
       });
       if (!s.srs || typeof s.srs !== "object") s.srs = {};
       if (!s.dailyLog || typeof s.dailyLog !== "object") s.dailyLog = {};
-      if (!s.prefs || typeof s.prefs !== "object") s.prefs = { xrayEnabled: true, dailyGoal: 20 };
+      if (!s.prefs || typeof s.prefs !== "object") s.prefs = { xrayEnabled: true, dailyGoal: 20, vdeSessionSize: 20 };
       if (s.prefs.xrayEnabled === undefined) s.prefs.xrayEnabled = true;
       if (!s.prefs.dailyGoal) s.prefs.dailyGoal = 20;
+      if (s.prefs.vdeSessionSize === undefined) s.prefs.vdeSessionSize = 20;
       if (!Array.isArray(s.vdePlan) || s.vdePlan.length !== 7) s.vdePlan = JSON.parse(JSON.stringify(DEFAULT_VDE_PLAN));
       return s;
     }
@@ -2190,6 +2204,49 @@
       return plan.find(p => p.day === dow) || plan[0];
     }
 
+    function buildBalancedSubtopicDeck(dayNum, items, targetSize) {
+      const keyStr = String(dayNum);
+      const now = Date.now();
+      const buckets = {};
+      items.forEach(it => {
+        const sub = (it.q.vde_sub && it.q.vde_sub[keyStr]) || it.q.topico || it.disc.label || "Geral";
+        if (!buckets[sub]) buckets[sub] = [];
+        buckets[sub].push(it);
+      });
+      // Within each subtopic bucket, prioritize due SM-2, then unanswered, then rest
+      Object.values(buckets).forEach(arr => {
+        arr.sort((a, b) => {
+          const da = (store.srs[a.qKey] && store.srs[a.qKey].nextReviewAt <= now) ? 1 : 0;
+          const db = (store.srs[b.qKey] && store.srs[b.qKey].nextReviewAt <= now) ? 1 : 0;
+          if (db !== da) return db - da;
+          const ua = a.answered ? 1 : 0;
+          const ub = b.answered ? 1 : 0;
+          return ua - ub;
+        });
+      });
+
+      const subNames = Object.keys(buckets);
+      const limit = (targetSize && targetSize > 0) ? Math.min(targetSize, items.length) : items.length;
+      const chosen = [];
+      const counts = {};
+      subNames.forEach(n => counts[n] = 0);
+
+      let progress = true;
+      while (chosen.length < limit && progress) {
+        progress = false;
+        for (const name of subNames) {
+          if (chosen.length >= limit) break;
+          if (buckets[name].length > 0) {
+            chosen.push(buckets[name].shift());
+            counts[name]++;
+            progress = true;
+          }
+        }
+      }
+      const summary = Object.entries(counts).filter(([, c]) => c > 0).map(([n, c]) => `${n}: ${c}`).join(" · ");
+      return { items: chosen, summary };
+    }
+
     function startVdeDaySession(dayNum) {
       const bank = buildUnifiedBank();
       if (Array.isArray(officialVdeSchedule) && officialVdeSchedule.length > 0) {
@@ -2201,7 +2258,6 @@
         }
         let items = [];
         if (entry.tipo === "simulado") {
-          // Simulado Completo: 80 questões intercaladas (priorizando inéditas)
           const unans = bank.filter(it => !it.answered);
           const pool = unans.length >= 80 ? unans : bank;
           items = interleaveItems(pool).slice(0, 80);
@@ -2213,14 +2269,16 @@
           }
           return;
         }
-        items = bank.filter(it => Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(entry.dia));
-        items = interleaveItems(items);
-        if (items.length === 0) {
+        const dayPool = bank.filter(it => Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(entry.dia));
+        if (dayPool.length === 0) {
           showToast(`Nenhuma questão encontrada para o Dia ${entry.dia}.`);
           return;
         }
+        const targetSize = Number(store.prefs.vdeSessionSize ?? 20);
+        const balanced = buildBalancedSubtopicDeck(entry.dia, dayPool, targetSize);
         document.getElementById("modalVdePlan").classList.add("hidden");
-        startVirtualSession(`VDE Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) — ${entry.resumo}`, items);
+        startVirtualSession(`VDE Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) · ${balanced.items.length}q`, balanced.items);
+        if (balanced.summary) showToast(`⚖️ Divisão: ${balanced.summary}`);
         return;
       }
       showToast("Carregando cronograma VDE...");
@@ -2246,6 +2304,20 @@
         b.textContent = w === "all" ? "Todos (42d)" : `Sem ${w}`;
         b.onclick = () => { selectedVdeWeek = w; renderVdePlanModal(); };
         tabsEl.appendChild(b);
+      });
+
+      const curSz = Number(store.prefs.vdeSessionSize ?? 20);
+      document.querySelectorAll("[data-vde-size]").forEach(btn => {
+        const val = Number(btn.dataset.vdeSize);
+        btn.classList.toggle("btn-green", val === curSz);
+        btn.onclick = () => {
+          store.prefs.vdeSessionSize = val;
+          saveStore();
+          const hSel = document.getElementById("homeSessionSize");
+          if (hSel) hSel.value = String(val);
+          renderVdePlanModal();
+          renderReviewTodayCard();
+        };
       });
 
       const filtered = selectedVdeWeek === "all"
@@ -2420,8 +2492,20 @@
         ? `<strong>${escapeHtml(vdeLabel)}</strong> • Carregando banco...`
         : `<strong>${escapeHtml(vdeLabel)}</strong> • ${dueCount} vencidas (SM-2) • ${bank.length} no banco.`;
 
+      const hSel = document.getElementById("homeSessionSize");
+      if (hSel) {
+        hSel.value = String(store.prefs.vdeSessionSize ?? 20);
+        hSel.onchange = () => {
+          store.prefs.vdeSessionSize = Number(hSel.value);
+          saveStore();
+          renderReviewTodayCard();
+        };
+      }
+
       const btnRev = document.getElementById("btnReviewToday");
-      btnRev.textContent = dueCount > 0 ? `🧠 Revisar Hoje (${dueCount} vencidas)` : `🧠 Treino Intercalado (${Math.min(tLog.goal, bank.length)} q)`;
+      const sz = Number(store.prefs.vdeSessionSize ?? 20);
+      const szLabel = sz > 0 ? `${sz} q` : "Todas";
+      btnRev.textContent = dueCount > 0 ? `🧠 Revisar Hoje (${szLabel} · ${dueCount} venc.)` : `🧠 Treinar Hoje (${szLabel})`;
       btnRev.disabled = bank.length === 0;
 
       const discSel = document.getElementById("fltDisciplina");
@@ -3237,28 +3321,18 @@
 
     document.getElementById("btnReviewToday").onclick = () => {
       const bank = buildUnifiedBank();
-      const now = Date.now();
       const vdeToday = getTodayVdeEntry();
-      const due = bank.filter(it => store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now)
-        .sort((a, b) => {
-          const la = (store.srs[a.qKey]?.lapses || 0), lb = (store.srs[b.qKey]?.lapses || 0);
-          if (lb !== la) return lb - la;
-          return b.disc.weight - a.disc.weight;
-        });
-      const goal = (store.prefs && store.prefs.dailyGoal) || 20;
-      const dueKeys = new Set(due.map(d => d.qKey));
-      const vdeExtras = vdeToday.dia
-        ? bank.filter(it => !dueKeys.has(it.qKey) && !it.answered && Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(vdeToday.dia))
-        : [];
-      const vdeSet = new Set(vdeExtras.map(x => x.qKey));
-      const otherExtras = bank.filter(it => !dueKeys.has(it.qKey) && !vdeSet.has(it.qKey) && !it.answered)
-        .sort((a, b) => b.disc.weight - a.disc.weight);
-      const selected = interleaveItems(due)
-        .concat(interleaveItems(vdeExtras))
-        .concat(interleaveItems(otherExtras))
-        .slice(0, Math.max(goal, due.length));
-      const label = vdeToday.dia ? `Dia ${String(vdeToday.dia).padStart(2, "0")} (${vdeToday.data})` : vdeToday.name;
-      startVirtualSession(`Revisão + VDE ${label} (${selected.length} q)`, selected);
+      const targetSize = Number(store.prefs.vdeSessionSize ?? 20);
+      if (vdeToday && vdeToday.dia && vdeToday.tipo !== "dayoff") {
+        startVdeDaySession(vdeToday.dia);
+        return;
+      }
+      const now = Date.now();
+      const due = bank.filter(it => store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now);
+      const extras = bank.filter(it => !it.answered);
+      const pool = interleaveItems(due).concat(interleaveItems(extras));
+      const selected = targetSize > 0 ? pool.slice(0, targetSize) : pool;
+      startVirtualSession(`Revisão Inteligente (${selected.length} q)`, selected);
     };
 
     document.getElementById("btnToggleFilters").onclick = () => {
