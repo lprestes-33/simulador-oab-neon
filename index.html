@@ -1405,20 +1405,18 @@
     </div>
   </div>
 
-  <!-- VDE DAILY STUDY PLAN MODAL -->
+  <!-- VDE DAILY STUDY PLAN MODAL (42 DAYS) -->
   <div id="modalVdePlan" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width:620px; max-height:88vh; overflow-y:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-        <h2 style="margin:0; font-size:17px; color:var(--cyan);">📅 Plano Diário VDE — Matérias da OAB</h2>
+    <div class="modal-card" style="max-width:720px; max-height:88vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+        <h2 style="margin:0; font-size:17px; color:var(--cyan);">📅 Cronograma Oficial VDE — 42 Dias (55 Blocos)</h2>
         <button class="btn btn-sm" id="btnCloseVdePlan">✕</button>
       </div>
       <p class="muted" style="margin-top:0; font-size:12.5px;">
-        Ciclo estratégico combinando as <strong>15 disciplinas da OAB/FGV</strong> (dupla diária: matéria principal + complementar). Clique em <strong>Treinar Dia</strong> para abrir questões intercaladas dessas matérias ou edite conforme seu cronograma.
+        Todas as questões do banco (1.210 oficiais OAB/FGV) estão organizadas automaticamente pelos <strong>temas exatos de cada dia</strong> (29/11 a 09/01).
       </p>
-      <div id="vdePlanList" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:10px; border-top:1px solid var(--border);">
-        <button class="btn btn-sm" id="btnResetVdePlan">Restaurar Padrão VDE</button>
-      </div>
+      <div id="vdeWeekTabs" style="display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px;"></div>
+      <div id="vdePlanList" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
   </div>
 
@@ -1578,6 +1576,8 @@
     let lastTick = Date.now();
 
     let officialBankData = null;
+    let officialVdeSchedule = null;
+    let selectedVdeWeek = 0; // 0 = auto (current week)
 
     function ensureStoreShape(s) {
       if (!s || typeof s !== "object") s = { simulados: {} };
@@ -1604,6 +1604,7 @@
         const data = await res.json();
         if (data && Array.isArray(data.questoes)) {
           officialBankData = data.questoes;
+          if (Array.isArray(data.vde_cronograma)) officialVdeSchedule = data.vde_cronograma;
           renderLibrary();
         }
       } catch (e) { console.warn("Banco oficial offline não carregado:", e); }
@@ -2172,60 +2173,126 @@
       return { total: qs.length, answered, graded, correct };
     }
 
+    function todayDDMM() {
+      const d = new Date();
+      return String(d.getDate()).padStart(2, "0") + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    }
+
     function getTodayVdeEntry() {
-      const dow = new Date().getDay(); // 0=Dom .. 6=Sab
+      if (Array.isArray(officialVdeSchedule) && officialVdeSchedule.length > 0) {
+        const ddmm = todayDDMM();
+        const exact = officialVdeSchedule.find(d => d.data === ddmm);
+        if (exact) return exact;
+        return officialVdeSchedule[0];
+      }
+      const dow = new Date().getDay();
       const plan = (store.vdePlan && store.vdePlan.length === 7) ? store.vdePlan : DEFAULT_VDE_PLAN;
       return plan.find(p => p.day === dow) || plan[0];
     }
 
-    function startVdeDaySession(dayIdx) {
-      const plan = (store.vdePlan && store.vdePlan.length === 7) ? store.vdePlan : DEFAULT_VDE_PLAN;
-      const entry = plan.find(p => p.day === dayIdx) || plan[0];
+    function startVdeDaySession(dayNum) {
       const bank = buildUnifiedBank();
-      const now = Date.now();
-      let items = [];
-      if (entry.keys && entry.keys.length > 0) {
-        const keySet = new Set(entry.keys);
-        items = bank.filter(it => keySet.has(it.disc.key));
-      } else {
-        // Domingo: prioriza vencidas SM-2 e erradas
-        items = bank.filter(it => (store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now) || (it.graded && !it.isHit));
-        if (items.length === 0) items = bank;
-      }
-      items = interleaveItems(items);
-      if (items.length === 0) {
-        showToast(`Sem questões no banco para ${entry.name} (${entry.focus}). Use '📋 Prompt NotebookLM' no Plano VDE!`);
+      if (Array.isArray(officialVdeSchedule) && officialVdeSchedule.length > 0) {
+        const entry = officialVdeSchedule.find(d => d.dia === dayNum);
+        if (!entry) return;
+        if (entry.tipo === "dayoff") {
+          showToast(`🎄 ${entry.titulo} — aproveite para descansar ou revise seu Caderno de Erros.`);
+          return;
+        }
+        let items = [];
+        if (entry.tipo === "simulado") {
+          // Simulado Completo: 80 questões intercaladas (priorizando inéditas)
+          const unans = bank.filter(it => !it.answered);
+          const pool = unans.length >= 80 ? unans : bank;
+          items = interleaveItems(pool).slice(0, 80);
+          document.getElementById("modalVdePlan").classList.add("hidden");
+          startVirtualSession(`Dia ${String(entry.dia).padStart(2, "0")} — ${entry.titulo}`, items);
+          if (virtualSimRecord) {
+            virtualSimRecord.progress.mode = "fgv";
+            renderQuestion();
+          }
+          return;
+        }
+        items = bank.filter(it => Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(entry.dia));
+        items = interleaveItems(items);
+        if (items.length === 0) {
+          showToast(`Nenhuma questão encontrada para o Dia ${entry.dia}.`);
+          return;
+        }
+        document.getElementById("modalVdePlan").classList.add("hidden");
+        startVirtualSession(`VDE Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) — ${entry.resumo}`, items);
         return;
       }
-      document.getElementById("modalVdePlan").classList.add("hidden");
-      startVirtualSession(`VDE ${entry.name}: ${entry.focus}`, items);
+      showToast("Carregando cronograma VDE...");
     }
 
     function renderVdePlanModal() {
+      const tabsEl = document.getElementById("vdeWeekTabs");
       const list = document.getElementById("vdePlanList");
-      if (!list) return;
+      if (!list || !tabsEl) return;
+      if (!Array.isArray(officialVdeSchedule) || officialVdeSchedule.length === 0) {
+        list.innerHTML = `<div class="muted">Carregando cronograma oficial de 42 dias...</div>`;
+        return;
+      }
       const bank = buildUnifiedBank();
-      const dow = new Date().getDay();
-      const plan = (store.vdePlan && store.vdePlan.length === 7) ? store.vdePlan : DEFAULT_VDE_PLAN;
+      const ddmm = todayDDMM();
+      const todayEntry = officialVdeSchedule.find(d => d.data === ddmm);
+      if (selectedVdeWeek === 0) selectedVdeWeek = todayEntry ? todayEntry.semana : 1;
+
+      tabsEl.innerHTML = "";
+      [1, 2, 3, 4, 5, 6, "all"].forEach(w => {
+        const b = document.createElement("button");
+        b.className = `btn btn-sm ${selectedVdeWeek === w ? "btn-primary" : ""}`;
+        b.textContent = w === "all" ? "Todos (42d)" : `Sem ${w}`;
+        b.onclick = () => { selectedVdeWeek = w; renderVdePlanModal(); };
+        tabsEl.appendChild(b);
+      });
+
+      const filtered = selectedVdeWeek === "all"
+        ? officialVdeSchedule
+        : officialVdeSchedule.filter(d => d.semana === selectedVdeWeek);
+
       list.innerHTML = "";
-      plan.forEach(entry => {
-        const keySet = new Set(entry.keys || []);
-        const count = keySet.size ? bank.filter(it => keySet.has(it.disc.key)).length : bank.length;
-        const isToday = entry.day === dow;
+      let lastSem = 0;
+      filtered.forEach(entry => {
+        if (entry.semana !== lastSem) {
+          lastSem = entry.semana;
+          const hdr = document.createElement("div");
+          hdr.style.cssText = "font-size:12.5px; font-weight:800; color:var(--magenta); margin-top:4px;";
+          hdr.textContent = entry.sem_titulo;
+          list.appendChild(hdr);
+        }
+        const isToday = entry.data === ddmm;
+        const count = entry.tipo === "simulado"
+          ? Math.min(80, bank.length)
+          : entry.tipo === "dayoff"
+            ? 0
+            : bank.filter(it => Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(entry.dia)).length;
+
+        const badge = entry.tipo === "simulado"
+          ? `<span class="pill pill-magenta">SIMULADO 80q</span>`
+          : entry.tipo === "dayoff"
+            ? `<span class="pill pill-green">DAY OFF</span>`
+            : entry.tipo === "revisao"
+              ? `<span class="pill pill-amber">REVISÃO · ${count} q</span>`
+              : `<span class="pill pill-cyan">${count} questões</span>`;
+
         const row = document.createElement("div");
-        row.style.cssText = `padding:10px 12px; border-radius:10px; border:1px solid ${isToday ? "var(--cyan)" : "var(--border)"}; background:${isToday ? "rgba(56,189,248,0.08)" : "rgba(255,255,255,0.02)"}; display:flex; flex-direction:column; gap:6px;`;
+        row.style.cssText = `padding:10px 12px; border-radius:10px; border:1px solid ${isToday ? "var(--cyan)" : "var(--border)"}; background:${isToday ? "rgba(56,189,248,0.10)" : "rgba(255,255,255,0.02)"}; display:flex; flex-direction:column; gap:6px;`;
         row.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <div>
-              <strong style="font-size:13.5px; color:${isToday ? "var(--cyan)" : "var(--text-1)"};">${escapeHtml(entry.name)}${isToday ? " (HOJE)" : ""}</strong>
-              <span class="pill" style="margin-left:6px;">${count} questões no banco</span>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong style="font-size:13.5px; color:${isToday ? "var(--cyan)" : "var(--text-1)"};">
+                Dia ${String(entry.dia).padStart(2, "0")} · ${escapeHtml(entry.data)} (${escapeHtml(entry.dow)})${isToday ? " — HOJE" : ""}
+              </strong>
+              ${badge}
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn btn-sm btn-primary" data-vde-run="${entry.day}">▶ Treinar Dia</button>
-              <button class="btn btn-sm" data-vde-prompt="${entry.day}" title="Copiar prompt pronto para o NotebookLM gerar questões deste dia">📋 Prompt</button>
+              ${entry.tipo !== "dayoff" ? `<button class="btn btn-sm btn-primary" data-vde-run="${entry.dia}">▶ Treinar Dia</button>` : ""}
+              ${entry.tipo === "estudo" ? `<button class="btn btn-sm" data-vde-prompt="${entry.dia}" title="Copiar prompt pronto para o NotebookLM">📋 Prompt</button>` : ""}
             </div>
           </div>
-          <input type="text" class="field-input" style="font-size:12px; padding:6px 9px;" data-vde-edit="${entry.day}" value="${escapeHtml(entry.focus)}" />
+          <div class="muted" style="font-size:12px; line-height:1.45;">${escapeHtml(entry.titulo)}</div>
         `;
         list.appendChild(row);
       });
@@ -2233,27 +2300,13 @@
       list.querySelectorAll("[data-vde-run]").forEach(b => b.onclick = () => startVdeDaySession(Number(b.dataset.vdeRun)));
       list.querySelectorAll("[data-vde-prompt]").forEach(b => {
         b.onclick = async () => {
-          const entry = plan.find(p => p.day === Number(b.dataset.vdePrompt));
-          const promptTxt = `TÓPICOS: [VDE ${entry.name} — ${entry.focus}]\n\nBusque em TODOS os PDFs das provas da OAB nas fontes TODAS as questões sobre os TÓPICOS acima. Confira o gabarito oficial de cada questão no PDF de gabarito do mesmo exame e mesmo tipo de caderno. Transcreva literalmente o enunciado e as alternativas A, B, C e D (sem inventar questões). Envie até 15 questões por resposta; se houver mais, avise no final quantas faltam.\n\nResponda em texto puro seguindo EXATAMENTE o modelo === QUESTAO === (EXAME, CADERNO, NUMERO, DISCIPLINA, TOPICO, ANULADA, ENUNCIADO, A/B/C/D, GABARITO, FUNDAMENTO, COMENTARIO, COM_A..COM_D).`;
+          const entry = officialVdeSchedule.find(p => p.dia === Number(b.dataset.vdePrompt));
+          const promptTxt = `TÓPICOS: [Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) — ${entry.titulo}]\n\nBusque em TODOS os PDFs das provas da OAB nas fontes TODAS as questões sobre os TÓPICOS acima. Confira o gabarito oficial de cada questão no PDF de gabarito do mesmo exame e mesmo tipo de caderno. Transcreva literalmente o enunciado e as alternativas A, B, C e D (sem inventar questões). Envie até 15 questões por resposta; se houver mais, avise no final quantas faltam.\n\nResponda em texto puro seguindo EXATAMENTE o modelo === QUESTAO === (EXAME, CADERNO, NUMERO, DISCIPLINA, TOPICO, ANULADA, ENUNCIADO, A/B/C/D, GABARITO, FUNDAMENTO, COMENTARIO, COM_A..COM_D).`;
           try {
             await navigator.clipboard.writeText(promptTxt);
-            showToast(`Prompt VDE (${entry.name}) copiado! Cole no NotebookLM.`);
+            showToast(`Prompt do Dia ${entry.dia} copiado! Cole no NotebookLM.`);
           } catch {
             prompt("Copie o prompt para o NotebookLM:", promptTxt);
-          }
-        };
-      });
-      list.querySelectorAll("[data-vde-edit]").forEach(inp => {
-        inp.onchange = () => {
-          const entry = store.vdePlan.find(p => p.day === Number(inp.dataset.vdeEdit));
-          if (entry) {
-            entry.focus = inp.value.trim() || entry.focus;
-            // Re-infer matching discipline keys from edited text
-            const norm = entry.focus.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            const matched = OAB_DISCIPLINE_WEIGHTS.filter(d => d.rx.test(norm)).map(d => d.key);
-            if (matched.length > 0) entry.keys = matched;
-            saveStore();
-            renderReviewTodayCard();
           }
         };
       });
@@ -2360,9 +2413,12 @@
       rPill.className = `pill ${readiness.proj80 !== null && readiness.proj80 >= 40 ? "pill-green" : "pill-amber"}`;
 
       document.getElementById("dailyGoalPill").textContent = `Hoje: ${tLog.done} / ${tLog.goal}`;
+      const vdeLabel = vdeToday.dia
+        ? `VDE Dia ${String(vdeToday.dia).padStart(2, "0")} (${vdeToday.data}): ${vdeToday.titulo}`
+        : `VDE ${vdeToday.name}: ${vdeToday.focus}`;
       document.getElementById("reviewTodaySub").innerHTML = bank.length === 0
-        ? `<strong>VDE ${escapeHtml(vdeToday.name)}:</strong> ${escapeHtml(vdeToday.focus)} • Importe questões para iniciar.`
-        : `<strong>VDE ${escapeHtml(vdeToday.name)}:</strong> ${escapeHtml(vdeToday.focus)} • ${dueCount} vencidas (SM-2) • ${bank.length} no banco.`;
+        ? `<strong>${escapeHtml(vdeLabel)}</strong> • Carregando banco...`
+        : `<strong>${escapeHtml(vdeLabel)}</strong> • ${dueCount} vencidas (SM-2) • ${bank.length} no banco.`;
 
       const btnRev = document.getElementById("btnReviewToday");
       btnRev.textContent = dueCount > 0 ? `🧠 Revisar Hoje (${dueCount} vencidas)` : `🧠 Treino Intercalado (${Math.min(tLog.goal, bank.length)} q)`;
@@ -3178,20 +3234,11 @@
     document.getElementById("btnCloseVdePlan").onclick = () => {
       document.getElementById("modalVdePlan").classList.add("hidden");
     };
-    document.getElementById("btnResetVdePlan").onclick = () => {
-      if (!confirm("Restaurar o cronograma VDE padrão de Segunda a Domingo?")) return;
-      store.vdePlan = JSON.parse(JSON.stringify(DEFAULT_VDE_PLAN));
-      saveStore();
-      renderVdePlanModal();
-      renderReviewTodayCard();
-      showToast("Plano VDE padrão restaurado.");
-    };
 
     document.getElementById("btnReviewToday").onclick = () => {
       const bank = buildUnifiedBank();
       const now = Date.now();
       const vdeToday = getTodayVdeEntry();
-      const vdeKeys = new Set(vdeToday.keys || []);
       const due = bank.filter(it => store.srs[it.qKey] && store.srs[it.qKey].nextReviewAt <= now)
         .sort((a, b) => {
           const la = (store.srs[a.qKey]?.lapses || 0), lb = (store.srs[b.qKey]?.lapses || 0);
@@ -3200,14 +3247,18 @@
         });
       const goal = (store.prefs && store.prefs.dailyGoal) || 20;
       const dueKeys = new Set(due.map(d => d.qKey));
-      const vdeExtras = bank.filter(it => !dueKeys.has(it.qKey) && !it.answered && vdeKeys.has(it.disc.key));
-      const otherExtras = bank.filter(it => !dueKeys.has(it.qKey) && !it.answered && !vdeKeys.has(it.disc.key))
+      const vdeExtras = vdeToday.dia
+        ? bank.filter(it => !dueKeys.has(it.qKey) && !it.answered && Array.isArray(it.q.vde_dias) && it.q.vde_dias.includes(vdeToday.dia))
+        : [];
+      const vdeSet = new Set(vdeExtras.map(x => x.qKey));
+      const otherExtras = bank.filter(it => !dueKeys.has(it.qKey) && !vdeSet.has(it.qKey) && !it.answered)
         .sort((a, b) => b.disc.weight - a.disc.weight);
       const selected = interleaveItems(due)
         .concat(interleaveItems(vdeExtras))
         .concat(interleaveItems(otherExtras))
         .slice(0, Math.max(goal, due.length));
-      startVirtualSession(`Revisão + VDE ${vdeToday.name} (${selected.length} q)`, selected);
+      const label = vdeToday.dia ? `Dia ${String(vdeToday.dia).padStart(2, "0")} (${vdeToday.data})` : vdeToday.name;
+      startVirtualSession(`Revisão + VDE ${label} (${selected.length} q)`, selected);
     };
 
     document.getElementById("btnToggleFilters").onclick = () => {
