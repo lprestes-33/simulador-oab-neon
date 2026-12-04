@@ -1893,7 +1893,7 @@
               existing.q.vde_dias = q.vde_dias;
               existing.q.vde_sub = q.vde_sub || {};
             }
-            if (!existing.q.raio_x_fgv && q.raio_x_fgv) existing.q.raio_x_fgv = q.raio_x_fgv;
+            if (q.raio_x_fgv && (!existing.q.raio_x_fgv || !existing.q.raio_x_fgv.dica)) existing.q.raio_x_fgv = q.raio_x_fgv;
             if (!existing.q.fundamento_legal && q.fundamento_legal) existing.q.fundamento_legal = q.fundamento_legal;
             if ((!existing.q.comentario_geral || existing.q.comentario_geral.startsWith("Questão oficial FGV")) && q.comentario_geral) {
               existing.q.comentario_geral = q.comentario_geral;
@@ -2138,7 +2138,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v35";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v36";
         renderLibrary();
       }
     }
@@ -2878,11 +2878,13 @@
           html += `<div class="feedback-law"><strong>Fundamento Legal / Jurisprudência (Atualizado):</strong> ${escapeHtml(q.fundamento_legal)}</div>`;
         }
         if (q.raio_x_fgv) {
+          const rx = q.raio_x_fgv;
           html += `
-            <div class="feedback-law" style="border-left-color:var(--magenta); background:rgba(232,121,249,0.08); color:var(--text-1);">
-              <strong style="color:var(--magenta);">🔬 Raio-X OAB/FGV da Questão:</strong><br/>
-              <span style="font-size:12.5px;"><strong>Perfil:</strong> ${escapeHtml(q.raio_x_fgv.perfil || "")} · <strong>Peso:</strong> ${escapeHtml(q.raio_x_fgv.curva_abc || "")}</span><br/>
-              <span style="font-size:12.5px; color:var(--text-2);"><strong>Atenção FGV:</strong> ${escapeHtml(q.raio_x_fgv.armadilhas || "")}</span>
+            <div class="feedback-law" style="border-left-color:var(--magenta); background:rgba(232,121,249,0.08); color:var(--text-1); display:flex; flex-direction:column; gap:5px;">
+              <strong style="color:var(--magenta);">🔬 Raio-X OAB/FGV — Pegadinha, Dica & Estratégia</strong>
+              ${rx.pegadinha ? `<div style="font-size:12.5px;"><strong>🎯 Pegadinha FGV:</strong> ${escapeHtml(rx.pegadinha)}</div>` : ""}
+              ${rx.dica ? `<div style="font-size:12.5px; color:#fde68a;"><strong>💡 Dica de Ouro:</strong> ${escapeHtml(rx.dica)}</div>` : ""}
+              ${rx.estrategia ? `<div style="font-size:12.5px; color:var(--text-2);"><strong>🧭 Estratégia:</strong> ${escapeHtml(rx.estrategia)}</div>` : ""}
             </div>
           `;
         }
