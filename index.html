@@ -550,24 +550,33 @@
         gap: 0 16px;
         align-items: start;
       }
-      #questionCard.has-feedback .q-header,
-      #questionCard.has-feedback .q-footer {
+      #questionCard.has-feedback .q-header {
         grid-column: 1 / -1;
+        grid-row: 1;
       }
       #questionCard.has-feedback .q-stem {
         grid-column: 1;
+        grid-row: 2;
       }
       #questionCard.has-feedback .options-list {
         grid-column: 1;
+        grid-row: 3;
       }
       #questionCard.has-feedback #qFeedback {
         grid-column: 2;
         grid-row: 2 / span 2;
         margin-top: 0;
       }
+      #questionCard.has-feedback .q-footer {
+        grid-column: 1 / -1;
+        grid-row: 4;
+      }
       #questionCard.has-feedback .alt-comments {
         grid-template-columns: 1fr;
       }
+    }
+    #qFeedback {
+      scroll-margin-top: 86px;
     }
 
     .alt-comment {
@@ -2158,7 +2167,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v38";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v39";
         renderLibrary();
       }
     }
@@ -3030,14 +3039,28 @@
         grid.appendChild(dot);
       });
 
-      fitQuestionToViewport();
+      const curQKey = `${rec.id}::${q.id}::${idx}`;
+      const questionChanged = curQKey !== lastRenderedQKey;
+      lastRenderedQKey = curQKey;
+      fitQuestionToViewport(questionChanged);
     }
 
-    function fitQuestionToViewport() {
+    let lastRenderedQKey = null;
+    let lastResizeWidth = window.innerWidth;
+
+    function fitQuestionToViewport(scrollToTop = false) {
       const card = document.getElementById("questionCard");
       const viewQuiz = document.getElementById("viewQuiz");
       if (!card || !viewQuiz || viewQuiz.classList.contains("hidden")) return;
-      window.scrollTo({ top: 0, behavior: "instant" });
+      if (scrollToTop) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+      // When feedback/commentary is open, keep comfortable full spacing and free scrolling
+      if (card.classList.contains("has-feedback")) {
+        card.style.setProperty("--q-pad-scale", "1");
+        card.style.setProperty("--q-font-scale", "1");
+        return;
+      }
       let padScale = 1;
       let fontScale = 1;
       card.style.setProperty("--q-pad-scale", "1");
@@ -3054,7 +3077,12 @@
         card.style.setProperty("--q-font-scale", String(fontScale));
       }
     }
-    window.addEventListener("resize", () => requestAnimationFrame(fitQuestionToViewport));
+    window.addEventListener("resize", () => {
+      // Ignore mobile address-bar height changes during scrolling (width unchanged)
+      if (window.innerWidth === lastResizeWidth) return;
+      lastResizeWidth = window.innerWidth;
+      requestAnimationFrame(() => fitQuestionToViewport(false));
+    });
 
     let activeReportFilter = null; // { type: "disc"|"quad", value, label }
 
@@ -3385,8 +3413,8 @@
         showToast("👏 Parabéns! Resposta correta!");
       }
       const fbEl = document.getElementById("qFeedback");
-      if (fbEl && fbEl.getBoundingClientRect().bottom > window.innerHeight) {
-        fbEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (fbEl && window.innerWidth < 960) {
+        fbEl.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     };
 
