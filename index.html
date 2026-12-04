@@ -1831,6 +1831,7 @@
           flagged: {},       // qId -> true
           errorCause: {},    // qId -> "lei_seca" | "pegadinha" | "jurisprudencia" | "tempo"
           confidence: {},    // qId -> 0|1|3|4|5
+          deletedQuestionIds: {}, // qId -> true (sync tombstone)
           totalSeconds: 0,
           questionSeconds: {}, // qId -> seconds
           finished: false,
@@ -2132,7 +2133,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v33";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v34";
         renderLibrary();
       }
     }
@@ -3338,6 +3339,8 @@
       if (!confirm(`Excluir a Questão ${idx + 1} deste simulado? Esta ação não pode ser desfeita.`)) return;
 
       qs.splice(idx, 1);
+      rec.progress.deletedQuestionIds = rec.progress.deletedQuestionIds || {};
+      rec.progress.deletedQuestionIds[q.id] = true;
       delete rec.progress.answers[q.id];
       delete rec.progress.confirmed[q.id];
       delete rec.progress.flagged[q.id];
@@ -3352,9 +3355,16 @@
         } else {
           const orig = store.simulados[q.__ptr.simId];
           if (orig && orig.data && Array.isArray(orig.data.questoes)) {
+            orig.progress.deletedQuestionIds = orig.progress.deletedQuestionIds || {};
+            orig.progress.deletedQuestionIds[q.__ptr.qId] = true;
+            orig.progress.updatedAt = new Date().toISOString();
             const oIdx = orig.data.questoes.findIndex(item => item.id === q.__ptr.qId);
             if (oIdx !== -1) orig.data.questoes.splice(oIdx, 1);
-            if (orig.data.questoes.length === 0) delete store.simulados[q.__ptr.simId];
+            if (orig.data.questoes.length === 0) {
+              store.deletedSimulados = store.deletedSimulados || {};
+              store.deletedSimulados[q.__ptr.simId] = new Date().toISOString();
+              delete store.simulados[q.__ptr.simId];
+            }
           }
         }
       }
@@ -3791,13 +3801,24 @@
         if (delTime && delTime >= maxAlive) return;
         if (loc && !rem) { merged.simulados[id] = loc; return; }
         if (rem && !loc) { merged.simulados[id] = rem; return; }
-        // Prefer whichever has more recent updatedAt; merge question banks if sizes differ
+        // Prefer whichever has more recent updatedAt; merge question banks respecting per-question tombstones
         const winner = remTime > locTime ? rem : loc;
         const loser = remTime > locTime ? loc : rem;
-        const existingQ = new Set((winner.data?.questoes || []).map(q => q.id));
-        const extraQ = (loser.data?.questoes || []).filter(q => !existingQ.has(q.id));
+        const mergedDelQ = Object.assign(
+          {},
+          loser.progress?.deletedQuestionIds || {},
+          winner.progress?.deletedQuestionIds || {}
+        );
+        winner.progress = winner.progress || {};
+        winner.progress.deletedQuestionIds = mergedDelQ;
+        winner.data.questoes = (winner.data?.questoes || []).filter(q => !mergedDelQ[q.id]);
+        const existingQ = new Set(winner.data.questoes.map(q => q.id));
+        const extraQ = (loser.data?.questoes || []).filter(q => !existingQ.has(q.id) && !mergedDelQ[q.id]);
         if (extraQ.length > 0) {
           winner.data.questoes = [...winner.data.questoes, ...extraQ];
+        }
+        if (winner.progress.currentIndex >= winner.data.questoes.length) {
+          winner.progress.currentIndex = Math.max(0, winner.data.questoes.length - 1);
         }
         merged.simulados[id] = winner;
       });
