@@ -2003,10 +2003,10 @@
             if (!existing.q.alternativas && q.alternativas) existing.q.alternativas = q.alternativas;
             if (q.raio_x_fgv && (!existing.q.raio_x_fgv || !existing.q.raio_x_fgv.tecnica_chute)) existing.q.raio_x_fgv = q.raio_x_fgv;
             if (!existing.q.fundamento_legal && q.fundamento_legal) existing.q.fundamento_legal = q.fundamento_legal;
-            if (q.comentarios_alternativas && (!existing.q.comentarios_alternativas || !Object.keys(existing.q.comentarios_alternativas).length)) {
+            if (q.comentarios_alternativas && Object.keys(q.comentarios_alternativas).length) {
               existing.q.comentarios_alternativas = q.comentarios_alternativas;
             }
-            if ((!existing.q.comentario_geral || existing.q.comentario_geral.startsWith("Questão oficial FGV") || existing.q.comentario_geral.startsWith("Gabarito oficial (")) && q.comentario_geral) {
+            if ((!existing.q.comentario_geral || !existing.q.comentario_geral.startsWith("📚")) && q.comentario_geral) {
               existing.q.comentario_geral = q.comentario_geral;
             }
             // If the first seen record wasn't graded yet (e.g. opened session not answered yet), adopt graded state from official/other record
@@ -2283,7 +2283,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v40";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v41";
         renderLibrary();
       }
     }
@@ -3052,7 +3052,9 @@
           </div>
         `;
         if (q.comentario_geral) {
-          html += `<div style="font-size:13.5px; color:var(--text-1); line-height:1.5;">${escapeHtml(q.comentario_geral)}</div>`;
+          const cgFmt = escapeHtml(q.comentario_geral)
+            .replace(/^(📚[^:]+:)/, `<strong style="color:var(--cyan); display:block; margin-bottom:3px;">$1</strong>`);
+          html += `<div class="feedback-law" style="border-left-color:var(--cyan); background:rgba(56,189,248,0.08); font-size:13.5px; color:var(--text-1); line-height:1.55;">${cgFmt}</div>`;
         }
         if (q.comentarios_alternativas && typeof q.comentarios_alternativas === "object") {
           const altKeys = ["A", "B", "C", "D"].filter(l => q.comentarios_alternativas[l]);
@@ -3061,9 +3063,12 @@
             altKeys.forEach(l => {
               const isRight = l === q.gabarito;
               const rawTxt = escapeHtml(q.comentarios_alternativas[l])
-                .replace(/^(CORRETA(?:\s*\([^)]*\))?\.|INCORRETA(?:\s*\([^)]*\))?\.|ANULADA\.)/, `<strong style="color:${isRight ? "var(--green)" : "#fda4af"};">$1</strong>`)
-                .replace(/(\[Palavras-chave:[^\]]+\])/, `<span style="color:#bae6fd; font-weight:600;">$1</span>`);
-              html += `<div class="alt-comment ${isRight ? "is-right" : ""}"><strong>(${l})</strong> ${rawTxt}</div>`;
+                .replace(/^(CORRETA(?:\s*\([^)]*\))?\.|INCORRETA(?:\s*\([^)]*\))?\.|ANULADA\.)/, `<strong style="color:${isRight ? "var(--green)" : "#fda4af"};">${isRight ? "✅ " : ""}$1</strong>`)
+                .replace(/(\[Palavras-chave:[^\]]+\])/, `<span style="color:#bae6fd; font-weight:600;">$1</span>`)
+                .replace(/(Explicação da resposta certa:|Explicação para estudo:)/g, `<br><strong style="color:#a7f3d0;">$1</strong>`)
+                .replace(/(Por que vence as demais:)/g, `<br><strong style="color:#bae6fd;">$1</strong>`)
+                .replace(/(Fixação extra do tópico:|Regra-chave aplicada:)/g, `<br><strong style="color:#fde68a;">$1</strong>`);
+              html += `<div class="alt-comment ${isRight ? "is-right" : ""}" style="${isRight ? "padding:10px 12px; line-height:1.55;" : ""}"><strong>(${l})</strong> ${rawTxt}</div>`;
             });
             html += `</div>`;
           }
