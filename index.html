@@ -1887,11 +1887,16 @@
         (qs || []).forEach(q => {
           const qKey = normalizeQKey(q);
           if (seenMap.has(qKey)) {
-            // Enrich user-imported question with official VDE day/subtopic tags if missing
+            // Enrich user-imported question with official VDE day/subtopic and Raio-X FGV if missing
             const existing = seenMap.get(qKey);
             if ((!existing.q.vde_dias || !existing.q.vde_dias.length) && Array.isArray(q.vde_dias)) {
               existing.q.vde_dias = q.vde_dias;
               existing.q.vde_sub = q.vde_sub || {};
+            }
+            if (!existing.q.raio_x_fgv && q.raio_x_fgv) existing.q.raio_x_fgv = q.raio_x_fgv;
+            if (!existing.q.fundamento_legal && q.fundamento_legal) existing.q.fundamento_legal = q.fundamento_legal;
+            if ((!existing.q.comentario_geral || existing.q.comentario_geral.startsWith("Questão oficial FGV")) && q.comentario_geral) {
+              existing.q.comentario_geral = q.comentario_geral;
             }
             return;
           }
@@ -2133,7 +2138,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v34";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v35";
         renderLibrary();
       }
     }
@@ -2860,14 +2865,26 @@
         html += `
           <div class="feedback-title" style="color:${isHit ? "var(--green)" : "var(--red)"}; justify-content:space-between; flex-wrap:wrap;">
             <span>${q.anulada ? "⚠ Questão Anulada pela FGV (pontuada)" : isHit ? "✔ Resposta Correta!" : `✘ Resposta Incorreta — Gabarito Oficial: ${escapeHtml(q.gabarito || "?")}`}</span>
-            <button class="btn btn-sm" id="btnReadFeedback" title="Ler comentário e fundamento legal em voz alta">🔊 Ler Comentário</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btnReadFeedback" title="Ler comentário e fundamento legal em voz alta">🔊 Ler Comentário</button>
+              <button class="btn btn-sm" id="btnCopySpecialistPrompt" title="Copiar prompt de especialista OAB/FGV para aprofundar esta questão no NotebookLM/IA">🧠 Aprofundar IA</button>
+            </div>
           </div>
         `;
         if (q.comentario_geral) {
-          html += `<div style="font-size:14px; color:var(--text-1);">${escapeHtml(q.comentario_geral)}</div>`;
+          html += `<div style="font-size:14px; color:var(--text-1); line-height:1.5;">${escapeHtml(q.comentario_geral)}</div>`;
         }
         if (q.fundamento_legal) {
-          html += `<div class="feedback-law"><strong>Fundamento Legal / Jurisprudência:</strong> ${escapeHtml(q.fundamento_legal)}</div>`;
+          html += `<div class="feedback-law"><strong>Fundamento Legal / Jurisprudência (Atualizado):</strong> ${escapeHtml(q.fundamento_legal)}</div>`;
+        }
+        if (q.raio_x_fgv) {
+          html += `
+            <div class="feedback-law" style="border-left-color:var(--magenta); background:rgba(232,121,249,0.08); color:var(--text-1);">
+              <strong style="color:var(--magenta);">🔬 Raio-X OAB/FGV da Questão:</strong><br/>
+              <span style="font-size:12.5px;"><strong>Perfil:</strong> ${escapeHtml(q.raio_x_fgv.perfil || "")} · <strong>Peso:</strong> ${escapeHtml(q.raio_x_fgv.curva_abc || "")}</span><br/>
+              <span style="font-size:12.5px; color:var(--text-2);"><strong>Atenção FGV:</strong> ${escapeHtml(q.raio_x_fgv.armadilhas || "")}</span>
+            </div>
+          `;
         }
         if (q.desatualizada_alerta) {
           html += `<div class="feedback-law" style="border-left-color:var(--amber); background:rgba(251,191,36,0.10); color:#fde68a;"><strong>⚠️ Atenção — Atualização Legislativa:</strong> ${escapeHtml(q.desatualizada_alerta)}</div>`;
@@ -2936,6 +2953,20 @@
         if (btnReadFb) {
           btnReadFb.onclick = () => toggleSpeakFeedback(q, idx, selected);
           updateTtsButtonsUi();
+        }
+        const btnSpec = document.getElementById("btnCopySpecialistPrompt");
+        if (btnSpec) {
+          btnSpec.onclick = async () => {
+            const altsTxt = ["A", "B", "C", "D"].filter(l => q.alternativas && q.alternativas[l] !== undefined)
+              .map(l => `${l}) ${q.alternativas[l]}`).join("\n");
+            const pTxt = `Atue como professor especialista em ${q.disciplina || "Direito"} focado na banca FGV/OAB (legislação e jurisprudência STF/STJ atualizadas em 2026).\n\nFaça um RAIO-X completo desta questão (${q.exame || "OAB"} · Q.${q.numero_original || ""}), explicando:\n1) Qual a pegadinha/estratégia da FGV;\n2) Por que o gabarito oficial (${q.gabarito || "?"}) está correto com o artigo exato de lei/súmula;\n3) Por que cada alternativa incorreta está errada;\n4) Se houve alguma alteração legislativa recente no tema.\n\nENUNCIADO:\n${q.enunciado}\n\nALTERNATIVAS:\n${altsTxt}`;
+            try {
+              await navigator.clipboard.writeText(pTxt);
+              showToast("🧠 Prompt de Especialista OAB/FGV copiado! Cole na IA/NotebookLM.");
+            } catch {
+              prompt("Copie o prompt para aprofundar na IA:", pTxt);
+            }
+          };
         }
       } else {
         fb.classList.add("hidden");
