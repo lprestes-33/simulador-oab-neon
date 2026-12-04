@@ -958,6 +958,14 @@
       background: rgba(251, 113, 133, 0.24);
       color: #fecdd3;
     }
+    mark.fgv-xray.ctx {
+      background: rgba(56, 189, 248, 0.20);
+      color: #bae6fd;
+    }
+    mark.fgv-xray.nuance {
+      background: rgba(52, 211, 153, 0.18);
+      color: #a7f3d0;
+    }
 
     /* Home Review-Today & Readiness Strip */
     .review-today-card {
@@ -1893,7 +1901,7 @@
               existing.q.vde_dias = q.vde_dias;
               existing.q.vde_sub = q.vde_sub || {};
             }
-            if (q.raio_x_fgv && (!existing.q.raio_x_fgv || !existing.q.raio_x_fgv.dica)) existing.q.raio_x_fgv = q.raio_x_fgv;
+            if (q.raio_x_fgv && (!existing.q.raio_x_fgv || !existing.q.raio_x_fgv.tecnica_chute)) existing.q.raio_x_fgv = q.raio_x_fgv;
             if (!existing.q.fundamento_legal && q.fundamento_legal) existing.q.fundamento_legal = q.fundamento_legal;
             if ((!existing.q.comentario_geral || existing.q.comentario_geral.startsWith("Questão oficial FGV")) && q.comentario_geral) {
               existing.q.comentario_geral = q.comentario_geral;
@@ -2107,15 +2115,24 @@
       orig.progress.updatedAt = new Date().toISOString();
     }
 
-    function highlightFgvXray(escapedHtml) {
+    function highlightFgvXray(escapedHtml, isOption = false) {
       if (!store.prefs || store.prefs.xrayEnabled === false) return escapedHtml;
+      if (isOption) {
+        return escapedHtml
+          .replace(/\b(sempre|nunca|jamais|nenhum|nenhuma|ninguém|todos|todas|somente|apenas|exclusivamente|única|único|em\s+qualquer\s+hipótese|em\s+todas\s+as\s+hipóteses|em\s+nenhuma\s+hipótese|ausência\s+de\s+previsão\s+legal|não\s+há\s+previsão\s+legal|nada\s+dispõe)\b/gi,
+            '<mark class="fgv-xray inv">$1</mark>')
+          .replace(/\b(em\s+regra|via\s+de\s+regra|salvo\s+disposição|salvo\s+exceção|desde\s+que|ressalvado|ressalvada)\b/gi,
+            '<mark class="fgv-xray nuance">$1</mark>');
+      }
       return escapedHtml
-        .replace(/\b(EXCETO|INCORRETA|INCORRETO|NÃO|NAO|SALVO|VEDADO|VEDADA|PROIBIDO|PROIBIDA|INDEPENDENTE|DISPENSADA|DISPENSADO|NUNCA|JAMAIS)\b/g,
+        .replace(/\b(EXCETO|INCORRETA|INCORRETO|ERRADA|ERRADO|NÃO|NAO|SALVO|VEDADO|VEDADA|PROIBIDO|PROIBIDA|INDEPENDENTE|DISPENSADA|DISPENSADO|NUNCA|JAMAIS|SOMENTE|APENAS|EXCLUSIVAMENTE|SEMPRE|NENHUM|NENHUMA)\b/g,
           '<mark class="fgv-xray inv">$1</mark>')
         .replace(/\b(\d+\s+(?:dias?|anos?|meses|horas?)(?:\s+úteis|\s+corridos)?|maioria\s+(?:absoluta|relativa|simples)|2\/3|3\/5)\b/gi,
           '<mark class="fgv-xray">$1</mark>')
-        .replace(/(assinale\s+a\s+(?:opção|afirmativa|alternativa)\s+(?:correta|incorreta))/gi,
-          '<mark class="fgv-xray">$1</mark>');
+        .replace(/(assinale\s+a\s+(?:opção|afirmativa|alternativa)\s+(?:correta|incorreta)|cabe\s+recurso|é\s+vedado|é\s+vedada)/gi,
+          '<mark class="fgv-xray">$1</mark>')
+        .replace(/\b(competência|prescrição|decadência|nulidade|responsabilidade\s+objetiva|ação\s+civil\s+pública|mandado\s+de\s+segurança|habeas\s+corpus|improbidade\s+administrativa|incompatibilidade|impedimento|sigilo\s+profissional|tutela\s+de\s+(?:urgência|evidência)|usucapião|controle\s+de\s+constitucionalidade)\b/gi,
+          '<mark class="fgv-xray ctx">$1</mark>');
     }
 
     // Views
@@ -2138,7 +2155,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v36";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v37";
         renderLibrary();
       }
     }
@@ -2807,7 +2824,7 @@
 
         btn.innerHTML = `
           <span class="option-letter">${letter}</span>
-          <span>${escapeHtml(q.alternativas[letter])}</span>
+          <span>${highlightFgvXray(escapeHtml(q.alternativas[letter]), true)}</span>
         `;
         btn.onclick = () => {
           if (showFeedback) return;
@@ -2881,10 +2898,12 @@
           const rx = q.raio_x_fgv;
           html += `
             <div class="feedback-law" style="border-left-color:var(--magenta); background:rgba(232,121,249,0.08); color:var(--text-1); display:flex; flex-direction:column; gap:5px;">
-              <strong style="color:var(--magenta);">🔬 Raio-X OAB/FGV — Pegadinha, Dica & Estratégia</strong>
+              <strong style="color:var(--magenta);">🔬 Raio-X OAB/FGV — Palavras-Chave, Pegadinha & Estratégia</strong>
+              ${rx.palavras_chave ? `<div style="font-size:12.5px; color:#bae6fd;"><strong>🔑 Palavras-Chave:</strong> ${escapeHtml(rx.palavras_chave)}</div>` : ""}
               ${rx.pegadinha ? `<div style="font-size:12.5px;"><strong>🎯 Pegadinha FGV:</strong> ${escapeHtml(rx.pegadinha)}</div>` : ""}
+              ${rx.tecnica_chute ? `<div style="font-size:12.5px; color:#a7f3d0;"><strong>🎲 Eliminação / Chute:</strong> ${escapeHtml(rx.tecnica_chute)}</div>` : ""}
               ${rx.dica ? `<div style="font-size:12.5px; color:#fde68a;"><strong>💡 Dica de Ouro:</strong> ${escapeHtml(rx.dica)}</div>` : ""}
-              ${rx.estrategia ? `<div style="font-size:12.5px; color:var(--text-2);"><strong>🧭 Estratégia:</strong> ${escapeHtml(rx.estrategia)}</div>` : ""}
+              ${rx.estrategia ? `<div style="font-size:12.5px; color:var(--text-2);"><strong>🧭 Estratégia (5 Passos):</strong> ${escapeHtml(rx.estrategia)}</div>` : ""}
             </div>
           `;
         }
@@ -2916,6 +2935,7 @@
               `</div>`;
           } else {
             const efforts = [
+              { q: 2, label: "🎲 Acertei no Chute (Rever 1d)" },
               { q: 3, label: "😓 Difícil (1d)" },
               { q: 4, label: "👍 Bom (2d+)" },
               { q: 5, label: "⚡ Fácil (4d+)" }
@@ -2961,7 +2981,7 @@
           btnSpec.onclick = async () => {
             const altsTxt = ["A", "B", "C", "D"].filter(l => q.alternativas && q.alternativas[l] !== undefined)
               .map(l => `${l}) ${q.alternativas[l]}`).join("\n");
-            const pTxt = `Atue como professor especialista em ${q.disciplina || "Direito"} focado na banca FGV/OAB (legislação e jurisprudência STF/STJ atualizadas em 2026).\n\nFaça um RAIO-X completo desta questão (${q.exame || "OAB"} · Q.${q.numero_original || ""}), explicando:\n1) Qual a pegadinha/estratégia da FGV;\n2) Por que o gabarito oficial (${q.gabarito || "?"}) está correto com o artigo exato de lei/súmula;\n3) Por que cada alternativa incorreta está errada;\n4) Se houve alguma alteração legislativa recente no tema.\n\nENUNCIADO:\n${q.enunciado}\n\nALTERNATIVAS:\n${altsTxt}`;
+            const pTxt = `Atue como professor especialista em ${q.disciplina || "Direito"} focado na banca FGV/OAB (legislação e jurisprudência STF/STJ atualizadas em 2026).\n\nFaça um RAIO-X estratégico completo desta questão (${q.exame || "OAB"} · Q.${q.numero_original || ""}), explicando:\n1) Palavras-chave de comando, restrição e contexto jurídico no enunciado;\n2) Pegadinha da FGV e técnica de eliminação (termos absolutos, oposição 50/50, similaridade ou ausência de previsão legal);\n3) Por que o gabarito oficial (${q.gabarito || "?"}) está correto com o artigo exato de lei/súmula;\n4) Por que cada alternativa incorreta está errada;\n5) Se houve alguma alteração legislativa recente no tema.\n\nENUNCIADO:\n${q.enunciado}\n\nALTERNATIVAS:\n${altsTxt}`;
             try {
               await navigator.clipboard.writeText(pTxt);
               showToast("🧠 Prompt de Especialista OAB/FGV copiado! Cole na IA/NotebookLM.");
