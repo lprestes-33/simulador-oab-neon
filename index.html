@@ -1808,22 +1808,22 @@
       }
       if (blocks.length === 0) return null;
 
-      const labelBoundary = "(?:EXAME|CADERNO|N[UÚ]MERO|DISCIPLINA|T[OÓ]PICO|ANULADA|ENUNCIADO|A[\\)\\.\\-]|B[\\)\\.\\-]|C[\\)\\.\\-]|D[\\)\\.\\-]|GABARITO|FUNDAMENTO|COMENT[AÁ]RIO|COM_A|COM_B|COM_C|COM_D)";
+      const labelBoundary = "(?:EXAME|CADERNO|N[UÚ]MERO|DISCIPLINA|T[OÓ]PICO|ANULADA|ENUNCIADO|A[\\)\\.\\-]|B[\\)\\.\\-]|C[\\)\\.\\-]|D[\\)\\.\\-]|GABARITO|FUNDAMENTO|COMENT[AÁ]RIO|COM_A|COM_B|COM_C|COM_D|-{3,}|RESUMO)";
       const questoes = [];
 
       blocks.forEach((blk) => {
         if (!looksLikeQuestion(blk)) return;
 
         const getField = (labelPattern) => {
-          const rx = new RegExp(`(?:^|\\n)\\s*${labelPattern}\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*${labelBoundary}\\s*(?::|\\s)|$)`, "i");
+          const rx = new RegExp(`(?:^|\\n)\\s*${labelPattern}\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:${labelBoundary}\\s*(?::|\\s)|-{3,}\\s*(?:\\n|$))|$)`, "i");
           const m = blk.match(rx);
-          return m ? m[1].trim() : "";
+          return m ? m[1].replace(/\s*\n+\s*/g, " ").trim() : "";
         };
 
         const getAlt = (letter, nextPattern) => {
           const rx = new RegExp(`(?:^|\\n)\\s*${letter}[\\)\\.\\-]\\s*([\\s\\S]*?)(?=\\n\\s*(?:${nextPattern})|$)`, "i");
           const m = blk.match(rx);
-          return m ? m[1].trim() : "";
+          return m ? m[1].replace(/\s*\n+\s*/g, " ").trim() : "";
         };
 
         const exame = getField("EXAME");
@@ -2283,7 +2283,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v42";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v43";
         renderLibrary();
       }
     }
@@ -2624,7 +2624,7 @@
       list.querySelectorAll("[data-vde-prompt]").forEach(b => {
         b.onclick = async () => {
           const entry = officialVdeSchedule.find(p => p.dia === Number(b.dataset.vdePrompt));
-          const promptTxt = `TÓPICOS: [Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) — ${entry.titulo}]\n\nBusque em TODOS os PDFs das provas da OAB nas fontes TODAS as questões sobre os TÓPICOS acima. Confira o gabarito oficial de cada questão no PDF de gabarito do mesmo exame e mesmo tipo de caderno. Transcreva literalmente o enunciado e as alternativas A, B, C e D (sem inventar questões). Envie até 15 questões por resposta; se houver mais, avise no final quantas faltam.\n\nResponda em texto puro seguindo EXATAMENTE o modelo === QUESTAO === (EXAME, CADERNO, NUMERO, DISCIPLINA, TOPICO, ANULADA, ENUNCIADO, A/B/C/D, GABARITO, FUNDAMENTO, COMENTARIO, COM_A..COM_D).`;
+          const promptTxt = `Você é um especialista na elaboração e curadoria de questões para o Exame de Ordem da OAB (1ª Fase / Banca FGV).\nTÓPICOS: [Dia ${String(entry.dia).padStart(2, "0")} (${entry.data}) — ${entry.titulo}]\n\nBusque em TODOS os PDFs das provas da OAB nas fontes TODAS as questões sobre os TÓPICOS acima, conferindo o gabarito oficial no PDF de gabarito do mesmo exame e caderno. Transcreva literalmente enunciado e alternativas (até 15 questões por resposta).\n\nRegras obrigatórias:\n1) Inicie cada questão com "=== QUESTAO ===";\n2) Sem asteriscos/markdown nos rótulos (use TAG: Valor em CAIXA ALTA);\n3) Enunciado e alternativas A) a D) sem quebras de linha internas;\n4) Tags: EXAME, CADERNO (Tipo 1 - Branca), NUMERO, DISCIPLINA, TOPICO, ANULADA (sim/nao), ENUNCIADO, A), B), C), D), GABARITO, FUNDAMENTO, COMENTARIO, COM_A, COM_B, COM_C, COM_D;\n5) COM_A a COM_D devem iniciar com "Certa, pois..." / "Correta, pois..." (gabarito) ou "Errada, pois..." / "Incorreta, pois..." (incorretas), explicando objetivamente o erro ou acerto;\n6) Finalize o lote com "---" seguido de um breve resumo quantitativo.`;
           try {
             await navigator.clipboard.writeText(promptTxt);
             showToast(`Prompt do Dia ${entry.dia} copiado! Cole no NotebookLM.`);
@@ -3063,10 +3063,9 @@
             altKeys.forEach(l => {
               const isRight = l === q.gabarito;
               const rawTxt = escapeHtml(q.comentarios_alternativas[l])
-                .replace(/^(CORRETA(?:\s*\([^)]*\))?\.|INCORRETA(?:\s*\([^)]*\))?\.|ANULADA\.)/, `<strong style="color:${isRight ? "var(--green)" : "#fda4af"};">${isRight ? "✅ " : ""}$1</strong>`)
+                .replace(/^((?:Certa|Correta|CORRETA(?:\s*\([^)]*\))?|Errada|Incorreta|INCORRETA(?:\s*\([^)]*\))?|ANULADA)[.,]?)/i, `<strong style="color:${isRight ? "var(--green)" : "#fda4af"};">${isRight ? "✅ " : ""}$1</strong>`)
                 .replace(/(\[Palavras-chave:[^\]]+\])/, `<span style="color:#bae6fd; font-weight:600;">$1</span>`)
-                .replace(/(Explicação da resposta certa:|Explicação para estudo:)/g, `<br><strong style="color:#a7f3d0;">$1</strong>`)
-                .replace(/(Por que vence as demais:)/g, `<br><strong style="color:#bae6fd;">$1</strong>`)
+                .replace(/(Por que vence as demais:|Contraste:)/g, `<br><strong style="color:#bae6fd;">$1</strong>`)
                 .replace(/(Fixação extra do tópico:|Regra-chave aplicada:)/g, `<br><strong style="color:#fde68a;">$1</strong>`);
               html += `<div class="alt-comment ${isRight ? "is-right" : ""}" style="${isRight ? "padding:10px 12px; line-height:1.55;" : ""}"><strong>(${l})</strong> ${rawTxt}</div>`;
             });

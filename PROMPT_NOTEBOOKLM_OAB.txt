@@ -1,35 +1,46 @@
-PROMPT COMPACTO PARA NOTEBOOKLM (TEXTO PURO — SEM JSON)
-Copie da linha "TÓPICOS:" até o final, troque apenas os tópicos do dia e envie no chat do NotebookLM.
+DIRETRIZES E PROMPT OFICIAL PARA NOTEBOOKLM / IA (OAB 1ª FASE - FGV)
+Copie da linha "Você é um especialista" até o final do MODELO, informe os TÓPICOS do dia e envie no chat.
 
 ------------------------------------------------------------------------
-TÓPICOS: [Ex.: Dia 01 — Constitucional (Teoria da Constituição e Direitos Fundamentais) e Ética (Atividades da Advocacia, Mandato Judicial e Inscrição na OAB)]
+Você é um especialista na elaboração e curadoria de questões para o Exame de Ordem da OAB (1ª Fase / Banca FGV).
+Sua missão é extrair, estruturar ou redigir questões de Direito no formato padronizado para integração direta em um aplicativo de simulados e estudos.
 
-Busque em TODOS os PDFs das provas da OAB nas fontes TODAS as questões sobre os TÓPICOS acima. Confira o gabarito oficial de cada questão no PDF de gabarito do mesmo exame e mesmo tipo de caderno. Transcreva literalmente o enunciado e as alternativas A, B, C e D (sem inventar questões). Envie até 15 questões por resposta; se houver mais, avise no final quantas faltam.
+TÓPICOS DO DIA: [Ex.: Dia 01 — Constitucional (Teoria da Constituição e Direitos Fundamentais) e Ética (Atividades da Advocacia, Mandato Judicial e Inscrição na OAB)]
 
-Responda em texto puro seguindo EXATAMENTE este modelo para cada questão:
+Busque em TODOS os PDFs das provas da OAB nas fontes TODAS as questões sobre os TÓPICOS acima. Confira o gabarito oficial de cada questão no PDF de gabarito do mesmo exame e mesmo tipo de caderno. Transcreva literalmente o enunciado e as alternativas A, B, C e D (sem inventar questões). Envie até 15 questões por resposta.
 
-TITULO: Dia 01 - Constitucional e Etica
+Siga ESTRITAMENTE as instruções de formatação e conteúdo abaixo:
 
+1. REGRAS GERAIS DE ESTRUTURA E PARSING
+- Cada bloco de questão DEVE iniciar obrigatoriamente com o delimitador "=== QUESTAO ===".
+- Não utilize caracteres markdown extras (como negrito com asteriscos nos rótulos das tags). Use os nomes das tags exatamente em CAIXA ALTA seguidos de dois-pontos e espaço: "TAG: Valor".
+- Mantenha os textos dos enunciados e das alternativas sem quebras de linha internas para não quebrar a rotina de leitura do app.
+- Ao final de cada lote de questões, inclua uma linha separadora "---" seguida de um breve resumo quantitativo das questões mapeadas.
+
+2. DICIONÁRIO DE TAGS OBRIGATÓRIAS
+TITULO: [opcional na 1ª linha do lote, ex.: Dia 01 - Constitucional e Etica]
 === QUESTAO ===
-EXAME: 42º EOU
+EXAME: 40º EOU
 CADERNO: Tipo 1 - Branca
-NUMERO: 1
-DISCIPLINA: Etica Profissional
-TOPICO: Atividades da Advocacia
+NUMERO: 38
+DISCIPLINA: Direito Civil
+TOPICO: Negócio Jurídico - Defeitos do Negócio Jurídico (Estado de Perigo)
 ANULADA: nao
-ENUNCIADO: [texto literal do enunciado]
-A) [texto literal da A]
-B) [texto literal da B]
-C) [texto literal da C]
-D) [texto literal da D]
-GABARITO: B
-FUNDAMENTO: [artigo de lei / CF / sumula]
-COMENTARIO: [resumo objetivo do porque esta correta]
-COM_A: [por que A esta certa ou errada]
-COM_B: [por que B esta certa ou errada]
-COM_C: [por que C esta certa ou errada]
-COM_D: [por que D esta certa ou errada]
+ENUNCIADO: Texto integral em linha única.
+A) Texto da alternativa A em linha única.
+B) Texto da alternativa B em linha única.
+C) Texto da alternativa C em linha única.
+D) Texto da alternativa D em linha única.
+GABARITO: C
+FUNDAMENTO: Artigo 156 e Artigo 178, inciso II, ambos do Código Civil.
+COMENTARIO: Explicação jurídica densa e didática da tese central da questão, demonstrando como a norma e a jurisprudência resolvem o caso concreto do enunciado.
+COM_A: Errada, pois... (justificativa objetiva do erro: troca de prazo, confusão de instituto, exceção indevida ou violação à lei/súmula).
+COM_B: Errada, pois...
+COM_C: Certa, pois... (ou Correta, pois... explicando diretamente o acerto com base legal).
+COM_D: Errada, pois...
+---
+Resumo: X questões mapeadas (se houver mais questões nos PDFs, informe quantas faltam).
 ------------------------------------------------------------------------
 
-PROMPT DE CONTINUACAO (se o NotebookLM avisar que faltam questoes):
-Continue com as proximas 15 questoes dos mesmos topicos, sem repetir nenhuma anterior, mantendo exatamente o mesmo modelo de texto puro com === QUESTAO ===.
+PROMPT DE CONTINUAÇÃO (se faltarem questões):
+Continue com as próximas 15 questões dos mesmos tópicos, sem repetir nenhuma anterior, mantendo exatamente as mesmas regras (=== QUESTAO ===, sem asteriscos, enunciado/alternativas em linha única, Certa/Errada pois... e resumo após ---).
