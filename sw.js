@@ -1,4 +1,4 @@
-const CACHE_NAME = "oab48-neon-pwa-v39";
+const CACHE_NAME = "oab48-neon-pwa-v40";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -34,7 +34,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Always bypass cache for GitHub API (cloud sync)
+  // Always bypass cache for GitHub API (cloud sync) and non-GET requests
   if (url.hostname === "api.github.com" || event.request.method !== "GET") {
     return;
   }
@@ -45,7 +45,6 @@ self.addEventListener("fetch", (event) => {
     url.pathname.endsWith("oab_vde_db.json");
 
   if (isNetworkFirst) {
-    // Network-First for app HTML and question DB so updates apply immediately on reload
     event.respondWith(
       fetch(event.request)
         .then((res) => {
@@ -55,14 +54,22 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(event.request))
+        .catch(async () => {
+          const cached = await caches.match(event.request, { ignoreSearch: true });
+          if (cached) return cached;
+          if (event.request.mode === "navigate") {
+            const shell = await caches.match("./index.html", { ignoreSearch: true });
+            if (shell) return shell;
+          }
+          return new Response("Offline", { status: 503, statusText: "Offline" });
+        })
     );
     return;
   }
 
-  // Cache-First for static icons/manifest
+  // Cache-First for static icons/manifest (with ignoreSearch for APK/TWA query params)
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       const networkFetch = fetch(event.request)
         .then((res) => {
           if (res && res.status === 200 && url.origin === self.location.origin) {
@@ -71,7 +78,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response("Offline", { status: 503 }));
       return cached || networkFetch;
     })
   );

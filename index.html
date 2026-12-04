@@ -1600,16 +1600,20 @@
     ];
 
     // State
+    let officialBankData = null;
+    let officialById = new Map();
+    let officialByKey = new Map();
+    let officialVdeSchedule = null;
+    let officialDbPromise = null;
+    let selectedVdeWeek = 0; // 0 = auto (current week)
+
     let store = loadStore();
     let activeSimId = null;
     let virtualSimRecord = null;
     let timerInterval = null;
     let isPaused = false;
     let lastTick = Date.now();
-
-    let officialBankData = null;
-    let officialVdeSchedule = null;
-    let selectedVdeWeek = 0; // 0 = auto (current week)
+    let lastLocalTimerSave = Date.now();
 
     function ensureStoreShape(s) {
       if (!s || typeof s !== "object") s = { simulados: {} };
@@ -1617,7 +1621,7 @@
       if (!s.officialProgress || typeof s.officialProgress !== "object") {
         s.officialProgress = {};
       }
-      ["answers", "confirmed", "eliminated", "flagged", "errorCause", "confidence", "questionSeconds", "hiddenIds"].forEach(k => {
+      ["answers", "confirmed", "eliminated", "flagged", "errorCause", "confidence", "questionSeconds", "hiddenIds", "updatedAtMap"].forEach(k => {
         if (!s.officialProgress[k] || typeof s.officialProgress[k] !== "object") s.officialProgress[k] = {};
       });
       if (!s.srs || typeof s.srs !== "object") s.srs = {};
@@ -1631,18 +1635,99 @@
       return s;
     }
 
-    async function loadOfficialVdeDb() {
-      try {
-        const res = await fetch("./oab_vde_db.json");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && Array.isArray(data.questoes)) {
-          officialBankData = data.questoes;
-          if (Array.isArray(data.vde_cronograma)) officialVdeSchedule = data.vde_cronograma;
-          renderLibrary();
-        }
-      } catch (e) { console.warn("Banco oficial offline não carregado:", e); }
+    function hydrateStoreQuestions(targetStore) {
+      if (!targetStore || !targetStore.simulados || officialById.size === 0) return targetStore;
+      Object.values(targetStore.simulados).forEach(rec => {
+        if (!rec || !rec.data || !Array.isArray(rec.data.questoes)) return;
+        rec.data.questoes = rec.data.questoes.map(q => {
+          if (!q) return q;
+          const ref = officialById.get(q.id) || (q.__ptr && officialById.get(q.__ptr.qId)) || officialByKey.get(normalizeQKey(q));
+          if (!ref) return q;
+          const mergedQ = Object.assign({}, ref, q);
+          // Always ensure official rich fields are hydrated and up-to-date
+          mergedQ.enunciado = ref.enunciado;
+          mergedQ.alternativas = ref.alternativas;
+          mergedQ.gabarito = ref.gabarito;
+          mergedQ.anulada = ref.anulada;
+          mergedQ.fundamento_legal = ref.fundamento_legal || q.fundamento_legal;
+          mergedQ.comentario_geral = ref.comentario_geral || q.comentario_geral;
+          mergedQ.comentarios_alternativas = ref.comentarios_alternativas || q.comentarios_alternativas;
+          mergedQ.raio_x_fgv = ref.raio_x_fgv || q.raio_x_fgv;
+          mergedQ.desatualizada_alerta = ref.desatualizada_alerta || q.desatualizada_alerta;
+          mergedQ.vde_dias = ref.vde_dias || q.vde_dias;
+          mergedQ.vde_sub = ref.vde_sub || q.vde_sub;
+          mergedQ.topico = q.topico || ref.topico;
+          mergedQ.__officialRef = true;
+          return mergedQ;
+        });
+      });
+      return targetStore;
     }
+
+    function serializeCompactStore(srcStore) {
+      if (!srcStore || officialById.size === 0) return JSON.stringify(srcStore);
+      const compactSims = {};
+      Object.keys(srcStore.simulados || {}).forEach(simId => {
+        const rec = srcStore.simulados[simId];
+        if (!rec || !rec.data) { compactSims[simId] = rec; return; }
+        const compactQs = (rec.data.questoes || []).map(q => {
+          const isOff = q && (q.__officialRef || officialById.has(q.id) || (q.__ptr && q.__ptr.simId === "__official__" && officialById.has(q.__ptr.qId)));
+          if (!isOff) return q;
+          return {
+            id: q.id,
+            exame: q.exame,
+            caderno: q.caderno,
+            numero_original: q.numero_original,
+            disciplina: q.disciplina,
+            topico: q.topico,
+            anulada: !!q.anulada,
+            gabarito: q.gabarito,
+            __officialRef: true,
+            __ptr: q.__ptr || { simId: "__official__", qId: q.id, qKey: normalizeQKey(q) }
+          };
+        });
+        compactSims[simId] = {
+          data: Object.assign({}, rec.data, { questoes: compactQs }),
+          progress: rec.progress
+        };
+      });
+      return JSON.stringify(Object.assign({}, srcStore, { simulados: compactSims }));
+    }
+
+    function loadOfficialVdeDb() {
+      if (officialBankData) return Promise.resolve(officialBankData);
+      if (officialDbPromise) return officialDbPromise;
+      officialDbPromise = (async () => {
+        try {
+          const res = await fetch("./oab_vde_db.json");
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (data && Array.isArray(data.questoes)) {
+            officialBankData = data.questoes;
+            officialById = new Map();
+            officialByKey = new Map();
+            officialBankData.forEach(q => {
+              officialById.set(q.id, q);
+              officialByKey.set(normalizeQKey(q), q);
+            });
+            if (Array.isArray(data.vde_cronograma)) officialVdeSchedule = data.vde_cronograma;
+            hydrateStoreQuestions(store);
+            // Compact any legacy bloated localStorage entries immediately
+            try { localStorage.setItem(STORAGE_KEY, serializeCompactStore(store)); } catch {}
+            if (!document.getElementById("viewHome").classList.contains("hidden")) renderLibrary();
+            else if (!document.getElementById("viewQuiz").classList.contains("hidden") && getActiveSimRecord()) renderQuestion();
+            return officialBankData;
+          }
+        } catch (e) {
+          console.warn("Banco oficial offline não carregado:", e);
+        } finally {
+          officialDbPromise = null;
+        }
+        return null;
+      })();
+      return officialDbPromise;
+    }
+    window.addEventListener("online", () => { if (!officialBankData) loadOfficialVdeDb(); });
 
     function loadStore() {
       try {
@@ -1660,9 +1745,9 @@
       return store.simulados[activeSimId] || null;
     }
 
-    function saveStore() {
+    function saveStore(opts) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        localStorage.setItem(STORAGE_KEY, serializeCompactStore(store));
       } catch (e) {
         showToast("Erro ao salvar no navegador (limite de armazenamento). Exporte um backup!");
       }
@@ -1902,14 +1987,20 @@
       const items = [];
       const pushList = (simId, qs, prog) => {
         (qs || []).forEach(q => {
+          if (!q) return;
           const qKey = normalizeQKey(q);
+          const ans = prog.answers && prog.answers[q.id];
+          const isGraded = !!(prog.finished || (prog.mode === "study" && prog.confirmed && prog.confirmed[q.id]) || (simId === "__official__" && prog.confirmed && prog.confirmed[q.id]));
+          const isHit = !!(ans && (q.anulada || ans === q.gabarito));
           if (seenMap.has(qKey)) {
-            // Enrich user-imported question with official VDE day/subtopic and Raio-X FGV if missing
             const existing = seenMap.get(qKey);
+            // Enrich question metadata with official VDE day/subtopic, comments and Raio-X FGV
             if ((!existing.q.vde_dias || !existing.q.vde_dias.length) && Array.isArray(q.vde_dias)) {
               existing.q.vde_dias = q.vde_dias;
               existing.q.vde_sub = q.vde_sub || {};
             }
+            if (!existing.q.enunciado && q.enunciado) existing.q.enunciado = q.enunciado;
+            if (!existing.q.alternativas && q.alternativas) existing.q.alternativas = q.alternativas;
             if (q.raio_x_fgv && (!existing.q.raio_x_fgv || !existing.q.raio_x_fgv.tecnica_chute)) existing.q.raio_x_fgv = q.raio_x_fgv;
             if (!existing.q.fundamento_legal && q.fundamento_legal) existing.q.fundamento_legal = q.fundamento_legal;
             if (q.comentarios_alternativas && (!existing.q.comentarios_alternativas || !Object.keys(existing.q.comentarios_alternativas).length)) {
@@ -1918,11 +2009,18 @@
             if ((!existing.q.comentario_geral || existing.q.comentario_geral.startsWith("Questão oficial FGV") || existing.q.comentario_geral.startsWith("Gabarito oficial (")) && q.comentario_geral) {
               existing.q.comentario_geral = q.comentario_geral;
             }
+            // If the first seen record wasn't graded yet (e.g. opened session not answered yet), adopt graded state from official/other record
+            if (!existing.graded && isGraded && ans) {
+              existing.answered = true;
+              existing.graded = true;
+              existing.isHit = isHit;
+            }
+            if (!existing.flagged && prog.flagged && prog.flagged[q.id]) existing.flagged = true;
+            if (prog.questionSeconds && prog.questionSeconds[q.id]) {
+              existing.sec = Math.max(existing.sec || 0, prog.questionSeconds[q.id]);
+            }
             return;
           }
-          const ans = prog.answers && prog.answers[q.id];
-          const isGraded = !!(prog.finished || (prog.mode === "study" && prog.confirmed && prog.confirmed[q.id]) || (simId === "__official__" && prog.confirmed && prog.confirmed[q.id]));
-          const isHit = !!(ans && (q.anulada || ans === q.gabarito));
           const item = {
             q,
             qKey,
@@ -1939,7 +2037,11 @@
           items.push(item);
         });
       };
-      Object.keys(store.simulados).forEach(simId => {
+      // Process newest simulados first so latest graded attempts win over older sessions
+      const sortedSimIds = Object.keys(store.simulados).sort((a, b) => {
+        return (store.simulados[b]?.progress?.updatedAt || "").localeCompare(store.simulados[a]?.progress?.updatedAt || "");
+      });
+      sortedSimIds.forEach(simId => {
         const rec = store.simulados[simId];
         pushList(simId, rec && rec.data && rec.data.questoes, (rec && rec.progress) || {});
       });
@@ -1963,6 +2065,11 @@
         lapses += 1;
         interval = 1;
         ease = Math.max(1.3, ease - (q === 0 ? 0.20 : 0.14));
+      } else if (q === 2) {
+        // Guessed ("Acertei no Chute") -> force immediate 1-day review without counting as mastered
+        reps = 0;
+        interval = 1;
+        ease = Math.max(1.3, ease - 0.08);
       } else {
         reps += 1;
         if (reps === 1) interval = q === 3 ? 1 : q === 4 ? 2 : 4;
@@ -1992,13 +2099,15 @@
       const next = computeSm2Next(snapshot, quality);
       store.srs[qKey] = {
         ...next,
+        updatedAt: Date.now(),
         errorCause: errorCause !== null ? errorCause : (cur.errorCause || null),
         _prevSnapshot: snapshot
       };
     }
 
     function todayKey() {
-      return new Date().toISOString().slice(0, 10);
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
     function recordDailyAttempt(isHit) {
@@ -2024,6 +2133,7 @@
         let ret = 1.0;
         if (srs) {
           if ((srs.lapses || 0) >= 2 || (srs.nextReviewAt && now - srs.nextReviewAt > 3 * 86400000)) ret = 0.70;
+          else if (srs.lastQuality === 2) ret = 0.78;
           else if (srs.lastQuality === 3 || (srs.lapses || 0) === 1) ret = 0.85;
         }
         byDisc[k].retSum += ret;
@@ -2113,13 +2223,16 @@
     }
 
     function mirrorVirtualField(q, field, value) {
-      if (!q || !q.__ptr) return;
-      if (q.__ptr.simId === "__official__") {
+      if (!q) return;
+      // Always keep officialProgress in sync for official bank questions (even inside saved VDE/filter decks)
+      const offRef = officialById.get(q.id) || (q.__ptr && officialById.get(q.__ptr.qId));
+      if (offRef) {
         if (!store.officialProgress[field]) store.officialProgress[field] = {};
-        store.officialProgress[field][q.__ptr.qId] = value;
-        return;
+        store.officialProgress[field][offRef.id] = value;
+        if (!store.officialProgress.updatedAtMap) store.officialProgress.updatedAtMap = {};
+        store.officialProgress.updatedAtMap[offRef.id] = Date.now();
       }
-      if (q.__ptr.simId === activeSimId) return;
+      if (!q.__ptr || q.__ptr.simId === "__official__" || q.__ptr.simId === activeSimId) return;
       const orig = store.simulados[q.__ptr.simId];
       if (!orig || !orig.progress) return;
       if (!orig.progress[field]) orig.progress[field] = {};
@@ -2127,24 +2240,27 @@
       orig.progress.updatedAt = new Date().toISOString();
     }
 
+    const XRAY_WB_L = "(?<![A-Za-zÀ-ÖØ-öø-ÿ])";
+    const XRAY_WB_R = "(?![A-Za-zÀ-ÖØ-öø-ÿ])";
+    const RX_XRAY_OPT_INV = new RegExp(`${XRAY_WB_L}(sempre|nunca|jamais|nenhum|nenhuma|ninguém|todos|todas|somente|apenas|exclusivamente|única|único|em\\s+qualquer\\s+hipótese|em\\s+todas\\s+as\\s+hipóteses|em\\s+nenhuma\\s+hipótese|ausência\\s+de\\s+previsão\\s+legal|não\\s+há\\s+previsão\\s+legal|nada\\s+dispõe)${XRAY_WB_R}`, "gi");
+    const RX_XRAY_OPT_NUANCE = new RegExp(`${XRAY_WB_L}(em\\s+regra|via\\s+de\\s+regra|salvo\\s+disposição|salvo\\s+exceção|desde\\s+que|ressalvado|ressalvada)${XRAY_WB_R}`, "gi");
+    const RX_XRAY_STEM_INV = new RegExp(`${XRAY_WB_L}(EXCETO|INCORRETA|INCORRETO|ERRADA|ERRADO|NÃO|NAO|SALVO|VEDADO|VEDADA|PROIBIDO|PROIBIDA|INDEPENDENTE|DISPENSADA|DISPENSADO|NUNCA|JAMAIS|SOMENTE|APENAS|EXCLUSIVAMENTE|SEMPRE|NENHUM|NENHUMA)${XRAY_WB_R}`, "g");
+    const RX_XRAY_STEM_NUM = new RegExp(`${XRAY_WB_L}(\\d+\\s+(?:dias?|anos?|meses|horas?)(?:\\s+úteis|\\s+corridos)?|maioria\\s+(?:absoluta|relativa|simples)|2\\/3|3\\/5)${XRAY_WB_R}`, "gi");
+    const RX_XRAY_STEM_CMD = new RegExp(`${XRAY_WB_L}(assinale\\s+a\\s+(?:opção|afirmativa|alternativa)\\s+(?:correta|incorreta)|cabe\\s+recurso|é\\s+vedado|é\\s+vedada)${XRAY_WB_R}`, "gi");
+    const RX_XRAY_STEM_CTX = new RegExp(`${XRAY_WB_L}(competência|prescrição|decadência|nulidade|responsabilidade\\s+objetiva|ação\\s+civil\\s+pública|mandado\\s+de\\s+segurança|habeas\\s+corpus|improbidade\\s+administrativa|incompatibilidade|impedimento|sigilo\\s+profissional|tutela\\s+de\\s+(?:urgência|evidência)|usucapião|controle\\s+de\\s+constitucionalidade)${XRAY_WB_R}`, "gi");
+
     function highlightFgvXray(escapedHtml, isOption = false) {
       if (!store.prefs || store.prefs.xrayEnabled === false) return escapedHtml;
       if (isOption) {
         return escapedHtml
-          .replace(/\b(sempre|nunca|jamais|nenhum|nenhuma|ninguém|todos|todas|somente|apenas|exclusivamente|única|único|em\s+qualquer\s+hipótese|em\s+todas\s+as\s+hipóteses|em\s+nenhuma\s+hipótese|ausência\s+de\s+previsão\s+legal|não\s+há\s+previsão\s+legal|nada\s+dispõe)\b/gi,
-            '<mark class="fgv-xray inv">$1</mark>')
-          .replace(/\b(em\s+regra|via\s+de\s+regra|salvo\s+disposição|salvo\s+exceção|desde\s+que|ressalvado|ressalvada)\b/gi,
-            '<mark class="fgv-xray nuance">$1</mark>');
+          .replace(RX_XRAY_OPT_INV, '<mark class="fgv-xray inv">$1</mark>')
+          .replace(RX_XRAY_OPT_NUANCE, '<mark class="fgv-xray nuance">$1</mark>');
       }
       return escapedHtml
-        .replace(/\b(EXCETO|INCORRETA|INCORRETO|ERRADA|ERRADO|NÃO|NAO|SALVO|VEDADO|VEDADA|PROIBIDO|PROIBIDA|INDEPENDENTE|DISPENSADA|DISPENSADO|NUNCA|JAMAIS|SOMENTE|APENAS|EXCLUSIVAMENTE|SEMPRE|NENHUM|NENHUMA)\b/g,
-          '<mark class="fgv-xray inv">$1</mark>')
-        .replace(/\b(\d+\s+(?:dias?|anos?|meses|horas?)(?:\s+úteis|\s+corridos)?|maioria\s+(?:absoluta|relativa|simples)|2\/3|3\/5)\b/gi,
-          '<mark class="fgv-xray">$1</mark>')
-        .replace(/(assinale\s+a\s+(?:opção|afirmativa|alternativa)\s+(?:correta|incorreta)|cabe\s+recurso|é\s+vedado|é\s+vedada)/gi,
-          '<mark class="fgv-xray">$1</mark>')
-        .replace(/\b(competência|prescrição|decadência|nulidade|responsabilidade\s+objetiva|ação\s+civil\s+pública|mandado\s+de\s+segurança|habeas\s+corpus|improbidade\s+administrativa|incompatibilidade|impedimento|sigilo\s+profissional|tutela\s+de\s+(?:urgência|evidência)|usucapião|controle\s+de\s+constitucionalidade)\b/gi,
-          '<mark class="fgv-xray ctx">$1</mark>');
+        .replace(RX_XRAY_STEM_INV, '<mark class="fgv-xray inv">$1</mark>')
+        .replace(RX_XRAY_STEM_NUM, '<mark class="fgv-xray">$1</mark>')
+        .replace(RX_XRAY_STEM_CMD, '<mark class="fgv-xray">$1</mark>')
+        .replace(RX_XRAY_STEM_CTX, '<mark class="fgv-xray ctx">$1</mark>');
     }
 
     // Views
@@ -2167,7 +2283,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v39";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v40";
         renderLibrary();
       }
     }
@@ -2176,37 +2292,58 @@
       stopTimer();
       isPaused = false;
       lastTick = Date.now();
+      lastLocalTimerSave = Date.now();
       updatePauseBtn();
       timerInterval = setInterval(() => {
-        if (isPaused || !activeSimId) return;
+        if (isPaused || !activeSimId || document.visibilityState === "hidden") {
+          lastTick = Date.now();
+          return;
+        }
         const rec = getActiveSimRecord();
         if (!rec || rec.progress.finished) return;
         const now = Date.now();
-        const delta = Math.floor((now - lastTick) / 1000);
-        if (delta >= 1) {
-          lastTick += delta * 1000;
+        const rawDelta = Math.floor((now - lastTick) / 1000);
+        if (rawDelta >= 1) {
+          // Cap delta if device slept/throttled in background so screen lock never drains exam clock
+          const delta = rawDelta > 15 ? 1 : rawDelta;
+          lastTick = rawDelta > 15 ? now : (lastTick + delta * 1000);
           rec.progress.totalSeconds += delta;
           const q = rec.data.questoes[rec.progress.currentIndex];
           if (q) {
             rec.progress.questionSeconds[q.id] = (rec.progress.questionSeconds[q.id] || 0) + delta;
-            if (activeSimId === "__virtual__" && q.__ptr) {
-              if (q.__ptr.simId === "__official__") {
-                store.officialProgress.questionSeconds[q.__ptr.qId] = (store.officialProgress.questionSeconds[q.__ptr.qId] || 0) + delta;
-              } else {
-                const orig = store.simulados[q.__ptr.simId];
-                if (orig && orig.progress) {
-                  orig.progress.totalSeconds += delta;
-                  orig.progress.questionSeconds[q.__ptr.qId] = (orig.progress.questionSeconds[q.__ptr.qId] || 0) + delta;
-                }
+            const offRef = officialById.get(q.id) || (q.__ptr && officialById.get(q.__ptr.qId));
+            if (offRef) {
+              store.officialProgress.questionSeconds[offRef.id] = (store.officialProgress.questionSeconds[offRef.id] || 0) + delta;
+            }
+            if (activeSimId === "__virtual__" && q.__ptr && q.__ptr.simId !== "__official__") {
+              const orig = store.simulados[q.__ptr.simId];
+              if (orig && orig.progress) {
+                orig.progress.totalSeconds += delta;
+                orig.progress.questionSeconds[q.__ptr.qId] = (orig.progress.questionSeconds[q.__ptr.qId] || 0) + delta;
               }
             }
           }
           rec.progress.updatedAt = new Date().toISOString();
-          saveStore();
           updateHudTimers();
+          // Persist timer locally every 15s without starving the 4s cloud auto-sync debounce
+          if (now - lastLocalTimerSave >= 15000) {
+            lastLocalTimerSave = now;
+            saveStore({ sync: false });
+          }
         }
       }, 500);
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        if (activeSimId) saveStore({ sync: false });
+      } else {
+        lastTick = Date.now();
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      if (activeSimId) saveStore({ sync: false });
+    });
 
     function stopTimer() {
       if (timerInterval) {
@@ -2741,7 +2878,16 @@
       });
 
       list.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openSim(b.dataset.open));
-      list.querySelectorAll("[data-report]").forEach(b => b.onclick = () => { activeSimId = b.dataset.report; renderReport(); setView("report"); });
+      list.querySelectorAll("[data-report]").forEach(b => b.onclick = async () => {
+        const targetRec = store.simulados[b.dataset.report];
+        if (targetRec && targetRec.data && Array.isArray(targetRec.data.questoes) && targetRec.data.questoes.some(q => q && !q.enunciado)) {
+          await loadOfficialVdeDb();
+          hydrateStoreQuestions(store);
+        }
+        activeSimId = b.dataset.report;
+        renderReport();
+        setView("report");
+      });
       list.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
         if (confirm("Remover este simulado da biblioteca e da sincronização?")) {
           store.deletedSimulados = store.deletedSimulados || {};
@@ -2753,7 +2899,12 @@
       });
     }
 
-    function openSim(id) {
+    async function openSim(id) {
+      const targetRec = id === "__virtual__" ? virtualSimRecord : store.simulados[id];
+      if (targetRec && targetRec.data && Array.isArray(targetRec.data.questoes) && targetRec.data.questoes.some(q => q && !q.enunciado)) {
+        await loadOfficialVdeDb();
+        hydrateStoreQuestions(store);
+      }
       activeSimId = id;
       setView("quiz");
       renderQuestion();
@@ -3703,14 +3854,14 @@
 
     // Export / Import full backup (Notebook <-> Android)
     document.getElementById("btnExportBackup").onclick = () => {
-      const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+      const blob = new Blob([serializeCompactStore(store)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `oab48-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `oab48-backup-${todayKey()}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("Backup exportado! Envie o arquivo para o outro aparelho.");
+      showToast("Backup enxuto exportado! Envie o arquivo para o outro aparelho.");
     };
 
     document.getElementById("btnImportBackup").onclick = () => document.getElementById("fileImportBackup").click();
@@ -3722,22 +3873,12 @@
         try {
           const imported = JSON.parse(r.result);
           if (!imported || !imported.simulados) throw new Error("Arquivo de backup inválido.");
-          Object.assign(store.simulados, imported.simulados);
-          ensureStoreShape(store);
-          if (imported.srs && typeof imported.srs === "object") Object.assign(store.srs, imported.srs);
-          if (imported.dailyLog && typeof imported.dailyLog === "object") Object.assign(store.dailyLog, imported.dailyLog);
-          if (imported.prefs && typeof imported.prefs === "object") Object.assign(store.prefs, imported.prefs);
-          if (Array.isArray(imported.vdePlan) && imported.vdePlan.length === 7) store.vdePlan = imported.vdePlan;
-          if (imported.officialProgress && typeof imported.officialProgress === "object") {
-            ["answers", "confirmed", "eliminated", "flagged", "errorCause", "confidence", "questionSeconds", "hiddenIds"].forEach(k => {
-              if (imported.officialProgress[k] && typeof imported.officialProgress[k] === "object") {
-                Object.assign(store.officialProgress[k], imported.officialProgress[k]);
-              }
-            });
-          }
+          const merged = ensureStoreShape(mergeStores(store, imported));
+          mergeAuxiliaryState(merged, store, imported);
+          store = hydrateStoreQuestions(merged);
           saveStore();
           renderLibrary();
-          showToast("Backup completo importado e mesclado com sucesso!");
+          showToast("Backup completo importado e mesclado sem sobrescritas!");
         } catch (err) {
           alert("Erro ao importar backup:\n" + err.message);
         }
@@ -3931,6 +4072,82 @@
       return res.json();
     }
 
+    function mergeAuxiliaryState(target, localStore, remoteStore) {
+      // 1. SRS: newest updatedAt wins (fallback to higher reps+lapses)
+      target.srs = {};
+      const srsKeys = new Set([
+        ...Object.keys(localStore?.srs || {}),
+        ...Object.keys(remoteStore?.srs || {})
+      ]);
+      srsKeys.forEach(k => {
+        const loc = localStore?.srs?.[k];
+        const rem = remoteStore?.srs?.[k];
+        if (loc && !rem) { target.srs[k] = loc; return; }
+        if (rem && !loc) { target.srs[k] = rem; return; }
+        const lt = loc.updatedAt || 0;
+        const rt = rem.updatedAt || 0;
+        if (lt !== rt) {
+          target.srs[k] = rt > lt ? rem : loc;
+        } else {
+          const lScore = (loc.reps || 0) + (loc.lapses || 0);
+          const rScore = (rem.reps || 0) + (rem.lapses || 0);
+          target.srs[k] = rScore > lScore ? rem : loc;
+        }
+      });
+
+      // 2. dailyLog: keep max done & hits per calendar day so one device never erases another's count
+      target.dailyLog = {};
+      const logDays = new Set([
+        ...Object.keys(localStore?.dailyLog || {}),
+        ...Object.keys(remoteStore?.dailyLog || {})
+      ]);
+      logDays.forEach(day => {
+        const loc = localStore?.dailyLog?.[day];
+        const rem = remoteStore?.dailyLog?.[day];
+        if (loc && !rem) { target.dailyLog[day] = loc; return; }
+        if (rem && !loc) { target.dailyLog[day] = rem; return; }
+        target.dailyLog[day] = {
+          done: Math.max(loc.done || 0, rem.done || 0),
+          hits: Math.max(loc.hits || 0, rem.hits || 0),
+          goal: loc.goal || rem.goal || 20
+        };
+      });
+
+      // 3. prefs & vdePlan
+      target.prefs = Object.assign({}, remoteStore?.prefs || {}, localStore?.prefs || {});
+      if (Array.isArray(localStore?.vdePlan) && localStore.vdePlan.length === 7) target.vdePlan = localStore.vdePlan;
+      else if (Array.isArray(remoteStore?.vdePlan) && remoteStore.vdePlan.length === 7) target.vdePlan = remoteStore.vdePlan;
+
+      // 4. officialProgress: per-question timestamp resolution + union of hiddenIds & max questionSeconds
+      const locOp = localStore?.officialProgress || {};
+      const remOp = remoteStore?.officialProgress || {};
+      const locTs = locOp.updatedAtMap || {};
+      const remTs = remOp.updatedAtMap || {};
+      target.officialProgress.updatedAtMap = {};
+      const qIds = new Set([
+        ...Object.keys(locOp.answers || {}), ...Object.keys(remOp.answers || {}),
+        ...Object.keys(locOp.flagged || {}), ...Object.keys(remOp.flagged || {}),
+        ...Object.keys(locOp.eliminated || {}), ...Object.keys(remOp.eliminated || {}),
+        ...Object.keys(locTs), ...Object.keys(remTs)
+      ]);
+      qIds.forEach(qId => {
+        const lt = locTs[qId] || 0;
+        const rt = remTs[qId] || 0;
+        const win = rt > lt ? remOp : locOp;
+        const lose = rt > lt ? locOp : remOp;
+        target.officialProgress.updatedAtMap[qId] = Math.max(lt, rt);
+        ["answers", "confirmed", "eliminated", "flagged", "errorCause", "confidence"].forEach(f => {
+          const val = win[f]?.[qId] !== undefined ? win[f][qId] : lose[f]?.[qId];
+          if (val !== undefined) target.officialProgress[f][qId] = val;
+        });
+      });
+      target.officialProgress.hiddenIds = Object.assign({}, remOp.hiddenIds || {}, locOp.hiddenIds || {});
+      const secIds = new Set([...Object.keys(locOp.questionSeconds || {}), ...Object.keys(remOp.questionSeconds || {})]);
+      secIds.forEach(qId => {
+        target.officialProgress.questionSeconds[qId] = Math.max(locOp.questionSeconds?.[qId] || 0, remOp.questionSeconds?.[qId] || 0);
+      });
+    }
+
     async function findOrCreateGist() {
       if (syncCfg.gistId) return syncCfg.gistId;
       // Search user's existing gists for our sync file first (auto-pairs 2nd device!)
@@ -3946,7 +4163,7 @@
         description: "Simulador OAB 48 Neon - Sincronização Automática de Progresso",
         public: false,
         files: {
-          [GIST_FILENAME]: { content: JSON.stringify(store, null, 2) }
+          [GIST_FILENAME]: { content: serializeCompactStore(store) }
         }
       });
       syncCfg.gistId = created.id;
@@ -3959,29 +4176,34 @@
       isSyncingNow = true;
       setSyncState("syncing", "Sincronizando...");
       try {
+        if (!officialBankData) {
+          try { await loadOfficialVdeDb(); } catch {}
+        }
         const gistId = await findOrCreateGist();
         const gist = await ghFetch(`https://api.github.com/gists/${gistId}`);
         const fileObj = gist.files?.[GIST_FILENAME];
         let remoteStore = { simulados: {} };
-        if (fileObj && fileObj.content) {
-          try { remoteStore = JSON.parse(fileObj.content); } catch {}
+        if (fileObj) {
+          let rawContent = fileObj.content || "";
+          // Handle GitHub Gist >1 MB truncation safely via raw_url
+          if (fileObj.truncated && fileObj.raw_url) {
+            const rawRes = await fetch(fileObj.raw_url);
+            if (!rawRes.ok) throw new Error(`Falha ao baixar Gist completo (${rawRes.status})`);
+            rawContent = await rawRes.text();
+          }
+          if (rawContent && rawContent.trim()) {
+            remoteStore = JSON.parse(rawContent);
+          }
         }
         const merged = ensureStoreShape(mergeStores(store, remoteStore));
-        merged.srs = Object.assign({}, remoteStore.srs || {}, store.srs || {});
-        merged.dailyLog = Object.assign({}, remoteStore.dailyLog || {}, store.dailyLog || {});
-        merged.prefs = Object.assign({}, remoteStore.prefs || {}, store.prefs || {});
-        if (Array.isArray(store.vdePlan) && store.vdePlan.length === 7) merged.vdePlan = store.vdePlan;
-        else if (Array.isArray(remoteStore.vdePlan) && remoteStore.vdePlan.length === 7) merged.vdePlan = remoteStore.vdePlan;
-        ["answers", "confirmed", "eliminated", "flagged", "errorCause", "confidence", "questionSeconds", "hiddenIds"].forEach(k => {
-          merged.officialProgress[k] = Object.assign({}, (remoteStore.officialProgress && remoteStore.officialProgress[k]) || {}, (store.officialProgress && store.officialProgress[k]) || {});
-        });
-        store = merged;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        mergeAuxiliaryState(merged, store, remoteStore);
+        store = hydrateStoreQuestions(merged);
+        localStorage.setItem(STORAGE_KEY, serializeCompactStore(store));
 
-        // Push merged state back to Gist
+        // Push compact merged state back to Gist
         await ghFetch(`https://api.github.com/gists/${gistId}`, "PATCH", {
           files: {
-            [GIST_FILENAME]: { content: JSON.stringify(store, null, 2) }
+            [GIST_FILENAME]: { content: serializeCompactStore(store) }
           }
         });
         syncCfg.lastSync = new Date().toISOString();
@@ -4005,11 +4227,13 @@
       syncPushTimer = setTimeout(() => { syncNow(true); }, 4000);
     }
 
-    // Wrap saveStore to automatically trigger debounced cloud sync
+    // Wrap saveStore: timer ticks pass { sync: false } so they never starve cloud auto-sync
     const _origSaveStore = saveStore;
-    saveStore = function() {
-      _origSaveStore();
-      scheduleAutoSync();
+    saveStore = function(opts) {
+      _origSaveStore(opts);
+      if (!opts || opts.sync !== false) {
+        scheduleAutoSync();
+      }
     };
 
     // Sync modal bindings
@@ -4249,6 +4473,9 @@
       rg.gain.value = revSend;
       g.connect(rg);
       rg.connect(reverbIn);
+      osc1.onended = () => {
+        try { osc1.disconnect(); osc2.disconnect(); g2.disconnect(); g.disconnect(); rg.disconnect(); } catch {}
+      };
       osc1.start(when); osc2.start(when);
       osc1.stop(when + dur + 0.05); osc2.stop(when + dur + 0.05);
     }
@@ -4264,6 +4491,7 @@
         g.gain.setValueAtTime(0.24, when);
         g.gain.exponentialRampToValueAtTime(0.001, when + 0.24);
         osc.connect(g); g.connect(trackGain);
+        osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch {} };
         osc.start(when); osc.stop(when + 0.26);
       } else {
         const len = Math.floor(audioCtx.sampleRate * (kind === "snare" ? 0.12 : 0.045));
@@ -4278,6 +4506,7 @@
         const g = audioCtx.createGain();
         g.gain.value = kind === "snare" ? 0.075 : 0.032;
         src.connect(filt); filt.connect(g); g.connect(trackGain);
+        src.onended = () => { try { src.disconnect(); filt.disconnect(); g.disconnect(); } catch {} };
         src.start(when);
       }
     }

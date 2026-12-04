@@ -1,11 +1,12 @@
 {
+  "id": "./index.html",
   "name": "OAB Questões",
   "short_name": "OAB Questões",
-  "description": "Simulador interativo OAB 48º EOU com cronômetros persistentes, feedback completo e sincronização automática entre Notebook e Android.",
+  "description": "Simulador interativo OAB 48º EOU com cronômetros persistentes, Raio-X estratégico, feedback completo e sincronização automática entre Notebook e Android.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#090d16",
   "theme_color": "#090d16",
   "lang": "pt-BR",
@@ -14,18 +15,31 @@
       "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
