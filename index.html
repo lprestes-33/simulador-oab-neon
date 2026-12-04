@@ -1903,7 +1903,10 @@
             }
             if (q.raio_x_fgv && (!existing.q.raio_x_fgv || !existing.q.raio_x_fgv.tecnica_chute)) existing.q.raio_x_fgv = q.raio_x_fgv;
             if (!existing.q.fundamento_legal && q.fundamento_legal) existing.q.fundamento_legal = q.fundamento_legal;
-            if ((!existing.q.comentario_geral || existing.q.comentario_geral.startsWith("Questão oficial FGV")) && q.comentario_geral) {
+            if (q.comentarios_alternativas && (!existing.q.comentarios_alternativas || !Object.keys(existing.q.comentarios_alternativas).length)) {
+              existing.q.comentarios_alternativas = q.comentarios_alternativas;
+            }
+            if ((!existing.q.comentario_geral || existing.q.comentario_geral.startsWith("Questão oficial FGV") || existing.q.comentario_geral.startsWith("Gabarito oficial (")) && q.comentario_geral) {
               existing.q.comentario_geral = q.comentario_geral;
             }
             return;
@@ -2155,7 +2158,7 @@
       }
       if (view === "home") {
         document.getElementById("topTitle").textContent = "Simulador OAB 48º EOU — Neon";
-        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v37";
+        document.getElementById("topSub").textContent = "Progresso e cronômetros salvos automaticamente · v38";
         renderLibrary();
       }
     }
@@ -2889,10 +2892,27 @@
           </div>
         `;
         if (q.comentario_geral) {
-          html += `<div style="font-size:14px; color:var(--text-1); line-height:1.5;">${escapeHtml(q.comentario_geral)}</div>`;
+          html += `<div style="font-size:13.5px; color:var(--text-1); line-height:1.5;">${escapeHtml(q.comentario_geral)}</div>`;
+        }
+        if (q.comentarios_alternativas && typeof q.comentarios_alternativas === "object") {
+          const altKeys = ["A", "B", "C", "D"].filter(l => q.comentarios_alternativas[l]);
+          if (altKeys.length) {
+            html += `<div class="alt-comments"><div style="font-size:12px; font-weight:700; color:var(--cyan); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:2px;">📋 Análise Detalhada de Cada Alternativa</div>`;
+            altKeys.forEach(l => {
+              const isRight = l === q.gabarito;
+              const rawTxt = escapeHtml(q.comentarios_alternativas[l])
+                .replace(/^(CORRETA(?:\s*\([^)]*\))?\.|INCORRETA(?:\s*\([^)]*\))?\.|ANULADA\.)/, `<strong style="color:${isRight ? "var(--green)" : "#fda4af"};">$1</strong>`)
+                .replace(/(\[Palavras-chave:[^\]]+\])/, `<span style="color:#bae6fd; font-weight:600;">$1</span>`);
+              html += `<div class="alt-comment ${isRight ? "is-right" : ""}"><strong>(${l})</strong> ${rawTxt}</div>`;
+            });
+            html += `</div>`;
+          }
         }
         if (q.fundamento_legal) {
-          html += `<div class="feedback-law"><strong>Fundamento Legal / Jurisprudência (Atualizado):</strong> ${escapeHtml(q.fundamento_legal)}</div>`;
+          html += `<div class="feedback-law"><strong>⚖️ Gabarito Final (${escapeHtml(q.anulada ? "Anulada" : (q.gabarito || "?"))}) · Base Legal (Atualizada):</strong> ${escapeHtml(q.fundamento_legal)}</div>`;
+        }
+        if (q.desatualizada_alerta) {
+          html += `<div class="feedback-law" style="border-left-color:var(--amber); background:rgba(251,191,36,0.10); color:#fde68a;"><strong>⚠️ Atenção — Atualização Legislativa:</strong> ${escapeHtml(q.desatualizada_alerta)}</div>`;
         }
         if (q.raio_x_fgv) {
           const rx = q.raio_x_fgv;
@@ -2906,18 +2926,6 @@
               ${rx.estrategia ? `<div style="font-size:12.5px; color:var(--text-2);"><strong>🧭 Estratégia (5 Passos):</strong> ${escapeHtml(rx.estrategia)}</div>` : ""}
             </div>
           `;
-        }
-        if (q.desatualizada_alerta) {
-          html += `<div class="feedback-law" style="border-left-color:var(--amber); background:rgba(251,191,36,0.10); color:#fde68a;"><strong>⚠️ Atenção — Atualização Legislativa:</strong> ${escapeHtml(q.desatualizada_alerta)}</div>`;
-        }
-        if (q.comentarios_alternativas && typeof q.comentarios_alternativas === "object") {
-          html += `<div class="alt-comments">`;
-          ["A", "B", "C", "D"].forEach(l => {
-            if (!q.comentarios_alternativas[l]) return;
-            const isRight = l === q.gabarito;
-            html += `<div class="alt-comment ${isRight ? "is-right" : ""}"><strong>(${l})</strong> ${escapeHtml(q.comentarios_alternativas[l])}</div>`;
-          });
-          html += `</div>`;
         }
         // Conditional 1-line metacognitive chips (SM-2 + Causa Raiz)
         if (!q.anulada) {
