@@ -1,4 +1,4 @@
-# Simulador OAB 48º EOU — PWA Neon Interativo
+# QOAB — PWA Neon Interativo
 
 Aplicativo Web Progressivo (PWA) de questões da OAB 48º EOU, adaptado para **Notebook e Android**, com:
 
